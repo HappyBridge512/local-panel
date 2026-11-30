@@ -1,0 +1,12 @@
+node_modules/
+.npm-cache/
+backend/dist/
+frontend/dist/
+database/*
+config/*
+logs/*
+projects/*
+temp/*
+!**/.gitkeep
+.env
+*.log

@@ -1,0 +1,253 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api";
+import { Field, Notice } from "../components";
+import { useLocale } from "../context";
+export function Projects() {
+  const { t } = useLocale();
+  const [projects, setProjects] = useState<any[]>([]),
+    [templates, setTemplates] = useState<any[]>([]);
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [create, setCreate] = useState(
+      new URLSearchParams(location.search).get("create") === "1",
+    ),
+    [source, setSource] = useState("template"),
+    [template, setTemplate] = useState("node");
+  const [view, setView] = useState(
+    localStorage.getItem("projectsView") || "cards",
+  );
+  const suggestedPort=Array.from({length:570},(_,i)=>8000+i*100).find(port=>!projects.some(p=>p.port===port))||8000;
+  const load = async () => {
+    setProjects(await api("/projects"));
+  };
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      api("/projects")
+        .then((p) => {
+          if (active) setProjects(p);
+        })
+        .catch((e) => {
+          if (active) setError(e.message);
+        });
+    void refresh();
+    api("/templates")
+      .then(setTemplates)
+      .catch((e) => setError(e.message));
+    const timer = setInterval(refresh, 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+  const act = async (id: string, action: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/projects/" + id + "/" + action, "POST");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <span className="eyebrow">{t("workspace")}</span>
+          <h1>{t("projects")}</h1>
+          <p>{t("projectsHint")}</p>
+        </div>
+        <button className="primary" onClick={() => setCreate(!create)}>
+          {t(create ? "cancel" : "createProject")}
+        </button>
+      </header>
+      <Notice error={error} />
+      {create && (
+        <section className="panel mb-6">
+          <h2>{t("createProject")}</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError("");
+              const form = new FormData(e.currentTarget);
+              try {
+                const file = form.get("archive") as File;
+                let archive: string | undefined;
+                if (source === "zip") {
+                  if (!file?.size || file.size > 16 * 1024 * 1024)
+                    throw new Error("archiveTooLarge");
+                  archive = await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () =>
+                      resolve(String(reader.result).split(",")[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                  });
+                }
+                await api("/projects", "POST", {
+                  name: form.get("name"),
+                  template,
+                  source,
+                  port: form.get("port") ? Number(form.get("port")) : null,
+                  repository: form.get("repository") || undefined,
+                  archive,
+                });
+                setCreate(false);
+                await load();
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <div className="form-grid">
+              <Field label="projectName">
+                <input
+                  name="name"
+                  pattern="[a-z][a-z0-9-]{0,47}"
+                  maxLength={48}
+                  placeholder="my-project"
+                  required
+                />
+              </Field>
+              <Field label="source">
+                <select
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                >
+                  {["template", "git", "zip", "existing"].map((s) => (
+                    <option value={s} key={s}>
+                      {t(s)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="template">
+                <select
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value)}
+                >
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="projectPort">
+                <input
+                  type="number"
+                  name="port"
+                  key={template}
+                  min={1024}
+                  max={65535}
+                  placeholder="8000"
+                  defaultValue={['python','telegram-python','telegram-node','empty'].includes(template)?'':suggestedPort}
+                />
+              </Field>
+              {source === "git" && (
+                <Field label="repository">
+                  <input
+                    name="repository"
+                    placeholder="https://github.com/owner/repository"
+                    required
+                  />
+                </Field>
+              )}
+              {source === "zip" && (
+                <Field label="archive">
+                  <input type="file" name="archive" accept=".zip" required />
+                </Field>
+              )}
+            </div>
+            {templates.find((t) => t.id === template)?.warning && (
+              <Notice
+                message={templates.find((t) => t.id === template).warning}
+              />
+            )}
+            {source === "existing" && <p>{t("existingHint")}</p>}
+            <p>{t("dependenciesHint")}</p>
+            <button className="primary" disabled={busy}>
+              {t(busy ? "saving" : "createProject")}
+            </button>
+          </form>
+        </section>
+      )}
+      <div className="section-head">
+        <span className="muted">
+          {projects.length} {t("projects")}
+        </span>
+        <div className="button-row">
+          {["cards", "table"].map((v) => (
+            <button
+              key={v}
+              className={view === v ? "selected" : ""}
+              onClick={() => {
+                setView(v);
+                localStorage.setItem("projectsView", v);
+              }}
+            >
+              {t(v)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!projects.length ? (
+        <section className="panel empty-state">
+          <span className="logo">+</span>
+          <h2>{t("noProjects")}</h2>
+          <p>{t("projectsHint")}</p>
+          <button onClick={() => setCreate(true)}>{t("createProject")}</button>
+        </section>
+      ) : (
+        <div className={view === "cards" ? "project-grid" : "project-table"}>
+          {projects.map((p) => (
+            <article className="project-card" key={p.id}>
+              <div className="project-title">
+                <span className="project-icon">
+                  {p.type === "python"
+                    ? "Py"
+                    : p.type === "static"
+                      ? "〈〉"
+                      : "JS"}
+                </span>
+                <div>
+                  <Link to={"/projects/" + p.id}>{p.name}</Link>
+                  <small>{p.type}</small>
+                </div>
+                <span className={"status " + p.runtime.status}>
+                  {t(p.runtime.status)}
+                </span>
+              </div>
+              <div className="project-meta">
+                <span>
+                  {t("projectPort")} <code>{p.port || "—"}</code>
+                </span>
+                <span>
+                  PID <code>{p.runtime.pid || "—"}</code>
+                </span>
+              </div>
+              <div className="button-row">
+                <button disabled={busy} onClick={() => void act(p.id, "start")}>
+                  {t("start")}
+                </button>
+                <button disabled={busy} onClick={() => void act(p.id, "stop")}>
+                  {t("stop")}
+                </button>
+                <Link className="text-link" to={"/projects/" + p.id}>
+                  {t("openProject")} →
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

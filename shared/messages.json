@@ -1,0 +1,1617 @@
+{
+  "workspace": [
+    "РОБОЧИЙ ПРОСТІР",
+    "WORKSPACE",
+    "ARBEITSBEREICH"
+  ],
+  "notifications": [
+    "Сповіщення",
+    "Notifications",
+    "Benachrichtigungen"
+  ],
+  "notificationRules": [
+    "Події та канали",
+    "Events and channels",
+    "Ereignisse und Kanäle"
+  ],
+  "showPanel": [
+    "У панелі",
+    "In panel",
+    "Im Panel"
+  ],
+  "markRead": [
+    "Прочитано",
+    "Mark read",
+    "Als gelesen markieren"
+  ],
+  "notificationHint": [
+    "Канали налаштовуються окремо для кожної події.",
+    "Channels are configured separately for each event.",
+    "Kanäle werden für jedes Ereignis separat konfiguriert."
+  ],
+  "lowMemory": [
+    "Мало вільної RAM",
+    "Low available RAM",
+    "Wenig verfügbarer Arbeitsspeicher"
+  ],
+  "lowStorage": [
+    "Мало вільного місця",
+    "Low storage space",
+    "Wenig freier Speicher"
+  ],
+  "highCpu": [
+    "Високе навантаження CPU",
+    "High CPU usage",
+    "Hohe CPU-Auslastung"
+  ],
+  "highMemory": [
+    "Високе використання RAM",
+    "High RAM usage",
+    "Hohe RAM-Auslastung"
+  ],
+  "ngrokDisconnected": [
+    "З’єднання ngrok перервано",
+    "Ngrok connection lost",
+    "Ngrok-Verbindung unterbrochen"
+  ],
+  "notificationFailed": [
+    "Не вдалося надіслати сповіщення",
+    "Notification could not be sent",
+    "Benachrichtigung konnte nicht gesendet werden"
+  ],
+  "logLevel": [
+    "Рівень журналу",
+    "Log level",
+    "Protokollstufe"
+  ],
+  "allLevels": [
+    "Усі рівні",
+    "All levels",
+    "Alle Stufen"
+  ],
+  "trafficDownload": [
+    "Отримання",
+    "Download",
+    "Download"
+  ],
+  "zipDownload": [
+    "Завантажити ZIP",
+    "Download ZIP",
+    "ZIP herunterladen"
+  ],
+  "extract": [
+    "Розпакувати",
+    "Extract",
+    "Entpacken"
+  ],
+  "extractDestination": [
+    "Нова папка для розпакування (відносно кореня)",
+    "New extraction folder (relative to root)",
+    "Neuer Zielordner (relativ zum Stamm)"
+  ],
+  "previewImage": [
+    "Перегляд зображення",
+    "Image preview",
+    "Bildvorschau"
+  ],
+  "formatJson": [
+    "Форматувати JSON",
+    "Format JSON",
+    "JSON formatieren"
+  ],
+  "dependencyCheck": [
+    "Перевірка залежностей",
+    "Dependency check",
+    "Abhängigkeitsprüfung"
+  ],
+  "updates": [
+    "Оновлення панелі",
+    "Panel updates",
+    "Panel-Aktualisierungen"
+  ],
+  "noUpdateRepository": [
+    "Репозиторій оновлень ще не налаштовано. Панель має бути встановлена з власного Git-репозиторію.",
+    "Update repository is not configured. Install the panel from its own Git repository.",
+    "Update-Repository nicht konfiguriert. Panel aus seinem eigenen Git-Repository installieren."
+  ],
+  "updateHint": [
+    "Для перевірки та встановлення використовуйте ./keep-alive.sh update у Termux.",
+    "Use ./keep-alive.sh update in Termux to inspect and install updates.",
+    "Zum Prüfen und Installieren ./keep-alive.sh update in Termux verwenden."
+  ],
+  "backups": [
+    "Резервні копії",
+    "Backups",
+    "Sicherungen"
+  ],
+  "backupHint": [
+    "Ручні резервні копії та вибіркове відновлення.",
+    "Manual backups and selective restore.",
+    "Manuelle Sicherungen und selektive Wiederherstellung."
+  ],
+  "backupSecretsWarning": [
+    "ZIP містить конфіденційні дані: .env, паролі проєктів і токени інтеграцій. Зберігайте його безпечно.",
+    "ZIP contains confidential data: .env, project passwords and integration tokens. Store it securely.",
+    "ZIP enthält vertrauliche Daten: .env, Projektpasswörter und Integrationstokens. Sicher aufbewahren."
+  ],
+  "createBackup": [
+    "Створення резервної копії",
+    "Create backup",
+    "Sicherung erstellen"
+  ],
+  "backupScope": [
+    "Зупиніть вибрані проєкти. node_modules і .venv виключено; залежності перевстановлюються. Ліміт ZIP — 16 MB. Поточний адміністратор та історія секретів не переносяться.",
+    "Stop selected projects. node_modules and .venv are excluded; reinstall dependencies. ZIP limit is 16 MB. The current administrator and secret history are not transferred.",
+    "Gewählte Projekte stoppen. node_modules und .venv sind ausgeschlossen; Abhängigkeiten neu installieren. ZIP-Limit: 16 MB. Administrator und Geheimnisverlauf werden nicht übertragen."
+  ],
+  "sendTelegramBackup": [
+    "Надіслати всі проєкти в Telegram",
+    "Send all projects to Telegram",
+    "Alle Projekte an Telegram senden"
+  ],
+  "inspectBackup": [
+    "Перевірити ZIP",
+    "Inspect ZIP",
+    "ZIP prüfen"
+  ],
+  "codeFiles": [
+    "Файли коду",
+    "Code files",
+    "Codedateien"
+  ],
+  "panelSettingsRestore": [
+    "Налаштування панелі та інтеграцій (завершить сесії)",
+    "Panel and integration settings (ends sessions)",
+    "Panel- und Integrationseinstellungen (beendet Sitzungen)"
+  ],
+  "restoreWarning": [
+    "Вибрані дані буде перезаписано. Вибір коду не відновлює SQLite або .env без окремої позначки. Налаштування інтеграцій потребують перезапуску панелі.",
+    "Selected data will be overwritten. Selecting code does not restore SQLite or .env unless separately selected. Integration settings require a panel restart.",
+    "Gewählte Daten werden überschrieben. Codeauswahl stellt SQLite oder .env nur bei separater Auswahl wieder her. Integrationseinstellungen erfordern einen Panel-Neustart."
+  ],
+  "restoreSelected": [
+    "Відновити вибране",
+    "Restore selected",
+    "Auswahl wiederherstellen"
+  ],
+  "telegramArchives": [
+    "Архіви в Telegram",
+    "Telegram archives",
+    "Telegram-Archive"
+  ],
+  "backupCreated": [
+    "Резервну копію створено",
+    "Backup created",
+    "Sicherung erstellt"
+  ],
+  "backupTransferred": [
+    "Резервну копію передано",
+    "Backup transferred",
+    "Sicherung übertragen"
+  ],
+  "backupFailed": [
+    "Резервне копіювання не вдалося",
+    "Backup failed",
+    "Sicherung fehlgeschlagen"
+  ],
+  "backupRestored": [
+    "Вибрані компоненти відновлено",
+    "Selected components restored",
+    "Gewählte Komponenten wiederhergestellt"
+  ],
+  "restoreFailed": [
+    "Відновлення не вдалося; виконано повернення попередніх файлів",
+    "Restore failed; previous files were restored",
+    "Wiederherstellung fehlgeschlagen; vorherige Dateien wiederhergestellt"
+  ],
+  "stopBeforeBackup": [
+    "Зупиніть вибрані проєкти перед резервним копіюванням або відновленням.",
+    "Stop selected projects before backup or restore.",
+    "Gewählte Projekte vor Sicherung oder Wiederherstellung stoppen."
+  ],
+  "backupExpired": [
+    "Перевірена копія застаріла. Завантажте ZIP знову.",
+    "Backup preview expired. Upload the ZIP again.",
+    "Sicherungsvorschau abgelaufen. ZIP erneut hochladen."
+  ],
+  "restoreConflict": [
+    "Конфлікт проєктів або файлів даних. Перевірте назви та склад відновлення.",
+    "Project or data-file conflict. Check names and restore selection.",
+    "Projekt- oder Datendateikonflikt. Namen und Wiederherstellungsauswahl prüfen."
+  ],
+  "cleanupFailed": [
+    "Дані відновлено, але очищення тимчасових файлів не вдалося.",
+    "Data restored, but temporary-file cleanup failed.",
+    "Daten wiederhergestellt, aber temporäre Dateien konnten nicht bereinigt werden."
+  ],
+  "telegramDeleteLimited": [
+    "Telegram може забороняти видалення повідомлень старше 48 годин. Такі архіви видаляйте вручну в Telegram.",
+    "Telegram may reject deleting messages older than 48 hours. Delete those archives manually in Telegram.",
+    "Telegram kann das Löschen von Nachrichten älter als 48 Stunden ablehnen. Solche Archive manuell in Telegram löschen."
+  ],
+  "backupUnavailable": [
+    "Резервне копіювання недоступне.",
+    "Backup unavailable.",
+    "Sicherung nicht verfügbar."
+  ],
+  "ngrok": [
+    "Ngrok",
+    "Ngrok",
+    "Ngrok"
+  ],
+  "telegramHint": [
+    "Необов’язковий бот керування. Доступ мають лише вказані Telegram ID у вибраному чаті.",
+    "Optional management bot. Only listed Telegram IDs in the configured chat have access.",
+    "Optionaler Verwaltungsbot. Zugriff nur für angegebene Telegram-IDs im konfigurierten Chat."
+  ],
+  "ngrokHint": [
+    "Ручне керування глобальним ngrok Agent. Тунелі публікують вибрані порти в інтернет.",
+    "Manual control of the global ngrok Agent. Tunnels expose selected ports to the internet.",
+    "Manuelle Steuerung des globalen ngrok-Agenten. Tunnel veröffentlichen gewählte Ports im Internet."
+  ],
+  "botToken": [
+    "Bot Token",
+    "Bot Token",
+    "Bot-Token"
+  ],
+  "chatId": [
+    "Chat ID",
+    "Chat ID",
+    "Chat-ID"
+  ],
+  "allowedIds": [
+    "Дозволені Telegram ID, через кому",
+    "Allowed Telegram IDs, comma-separated",
+    "Erlaubte Telegram-IDs, kommagetrennt"
+  ],
+  "retention": [
+    "Зберігати останні N архівів у Telegram (0 = усі)",
+    "Keep last N Telegram archives (0 = all)",
+    "Letzte N Telegram-Archive behalten (0 = alle)"
+  ],
+  "enableTelegram": [
+    "Увімкнути керування через Telegram",
+    "Enable Telegram management",
+    "Telegram-Verwaltung aktivieren"
+  ],
+  "integrationSaved": [
+    "Налаштування інтеграції збережено",
+    "Integration settings saved",
+    "Integrationseinstellungen gespeichert"
+  ],
+  "testSent": [
+    "Тестове повідомлення надіслано",
+    "Test message sent",
+    "Testnachricht gesendet"
+  ],
+  "sendTest": [
+    "Надіслати тестове повідомлення",
+    "Send test message",
+    "Testnachricht senden"
+  ],
+  "ngrokAgent": [
+    "Глобальний ngrok Agent",
+    "Global ngrok Agent",
+    "Globaler ngrok-Agent"
+  ],
+  "ngrokToken": [
+    "Ngrok authtoken",
+    "Ngrok authtoken",
+    "Ngrok-Authtoken"
+  ],
+  "agentApiPort": [
+    "Локальний порт Agent API",
+    "Local Agent API port",
+    "Lokaler Agent-API-Port"
+  ],
+  "startAgent": [
+    "Запустити Agent",
+    "Start agent",
+    "Agent starten"
+  ],
+  "stopAgent": [
+    "Зупинити Agent",
+    "Stop agent",
+    "Agent stoppen"
+  ],
+  "startTunnel": [
+    "Опублікувати тунель",
+    "Publish tunnel",
+    "Tunnel veröffentlichen"
+  ],
+  "publicUrl": [
+    "Публічна URL-адреса (необов’язково)",
+    "Public URL (optional)",
+    "Öffentliche URL (optional)"
+  ],
+  "publishPanelConfirm": [
+    "Я явно дозволяю публікацію адміністративного порту панелі в інтернет.",
+    "I explicitly authorize publishing the panel’s administrative port to the internet.",
+    "Ich erlaube ausdrücklich die Veröffentlichung des administrativen Panel-Ports im Internet."
+  ],
+  "tunnels": [
+    "Тунелі",
+    "Tunnels",
+    "Tunnel"
+  ],
+  "ngrokUnavailable": [
+    "Agent API недоступний. Запустіть глобальний ngrok Agent.",
+    "Agent API unavailable. Start the global ngrok Agent.",
+    "Agent-API nicht erreichbar. Globalen ngrok-Agenten starten."
+  ],
+  "ngrokApiUnsupported": [
+    "Ця версія Agent не підтримує потрібний API.",
+    "This Agent version does not support the required API.",
+    "Diese Agent-Version unterstützt die benötigte API nicht."
+  ],
+  "ngrokRequestFailed": [
+    "Запит ngrok не вдався. Перевірте токен, тариф, мережу та журнал Agent.",
+    "Ngrok request failed. Check token, plan, network and Agent logs.",
+    "Ngrok-Anfrage fehlgeschlagen. Token, Tarif, Netzwerk und Agent-Protokoll prüfen."
+  ],
+  "ngrokVersion": [
+    "Потрібен встановлений ngrok Agent версії 3.",
+    "Installed ngrok Agent version 3 is required.",
+    "Installierter ngrok-Agent Version 3 erforderlich."
+  ],
+  "ngrokConfigure": [
+    "Збережіть authtoken і налаштування Agent.",
+    "Save the authtoken and Agent settings.",
+    "Authtoken und Agent-Einstellungen speichern."
+  ],
+  "ngrokExternalAgent": [
+    "Цей Agent запущено поза панеллю. Зупиніть його у Termux.",
+    "This Agent was started outside the panel. Stop it in Termux.",
+    "Dieser Agent wurde außerhalb des Panels gestartet. In Termux stoppen."
+  ],
+  "telegramConfigure": [
+    "Спочатку налаштуйте Telegram.",
+    "Configure Telegram first.",
+    "Zuerst Telegram konfigurieren."
+  ],
+  "telegramRequestFailed": [
+    "Telegram API недоступний або відхилив запит. Перевірте токен і Chat ID.",
+    "Telegram API unavailable or rejected the request. Check token and Chat ID.",
+    "Telegram-API nicht erreichbar oder Anfrage abgelehnt. Token und Chat-ID prüfen."
+  ],
+  "telegramOperationFailed": [
+    "Помилка операції Telegram",
+    "Telegram operation failed",
+    "Telegram-Vorgang fehlgeschlagen"
+  ],
+  "telegramDisconnected": [
+    "З’єднання Telegram перервано",
+    "Telegram connection interrupted",
+    "Telegram-Verbindung unterbrochen"
+  ],
+  "ngrokAgentStarted": [
+    "Ngrok Agent запущено",
+    "Ngrok Agent started",
+    "Ngrok-Agent gestartet"
+  ],
+  "ngrokAgentStopped": [
+    "Ngrok Agent зупинено",
+    "Ngrok Agent stopped",
+    "Ngrok-Agent gestoppt"
+  ],
+  "tunnelStarted": [
+    "Тунель запущено",
+    "Tunnel started",
+    "Tunnel gestartet"
+  ],
+  "tunnelStopped": [
+    "Тунель зупинено",
+    "Tunnel stopped",
+    "Tunnel gestoppt"
+  ],
+  "recoverPassword": [
+    "Відновити пароль через Telegram",
+    "Recover password via Telegram",
+    "Passwort über Telegram wiederherstellen"
+  ],
+  "recoveryCode": [
+    "Код із Telegram",
+    "Code from Telegram",
+    "Code aus Telegram"
+  ],
+  "invalidRecovery": [
+    "Код недійсний або термін його дії минув.",
+    "Code is invalid or expired.",
+    "Code ist ungültig oder abgelaufen."
+  ],
+  "passwordRecovered": [
+    "Пароль змінено. Увійдіть із новим паролем.",
+    "Password changed. Sign in with the new password.",
+    "Passwort geändert. Mit neuem Passwort anmelden."
+  ],
+  "recoveryHint": [
+    "У боті відкрийте Налаштування → Відновити пароль та підтвердьте дію. Код діє 5 хвилин.",
+    "In the bot, open Settings → Recover password and confirm. The code is valid for 5 minutes.",
+    "Im Bot Einstellungen → Passwort wiederherstellen öffnen und bestätigen. Code gilt 5 Minuten."
+  ],
+  "copyFailed": [
+    "Не вдалося скопіювати. Виділіть адресу та скопіюйте вручну.",
+    "Copy failed. Select the address and copy it manually.",
+    "Kopieren fehlgeschlagen. Adresse markieren und manuell kopieren."
+  ],
+  "monitoring": [
+    "Моніторинг",
+    "Monitoring",
+    "Überwachung"
+  ],
+  "network": [
+    "Мережа",
+    "Network",
+    "Netzwerk"
+  ],
+  "realMetrics": [
+    "Реальні показники пристрою. Доступність залежить від дозволів Android.",
+    "Actual device metrics. Availability depends on Android permissions.",
+    "Reale Gerätemesswerte. Verfügbarkeit hängt von Android-Berechtigungen ab."
+  ],
+  "uploadSpeed": [
+    "Віддача",
+    "Upload",
+    "Upload"
+  ],
+  "received": [
+    "Отримано",
+    "Received",
+    "Empfangen"
+  ],
+  "sent": [
+    "Надіслано",
+    "Sent",
+    "Gesendet"
+  ],
+  "networkInterfaces": [
+    "Мережеві інтерфейси",
+    "Network interfaces",
+    "Netzwerkschnittstellen"
+  ],
+  "ports": [
+    "Порти та проєкти",
+    "Ports and projects",
+    "Ports und Projekte"
+  ],
+  "device": [
+    "Пристрій",
+    "Device",
+    "Gerät"
+  ],
+  "battery": [
+    "Батарея",
+    "Battery",
+    "Akku"
+  ],
+  "temperature": [
+    "Температура CPU",
+    "CPU temperature",
+    "CPU-Temperatur"
+  ],
+  "batteryTemperature": [
+    "Температура батареї",
+    "Battery temperature",
+    "Akkutemperatur"
+  ],
+  "deviceUptime": [
+    "Час роботи пристрою",
+    "Device uptime",
+    "Gerätelaufzeit"
+  ],
+  "wakeLockWarning": [
+    "Wake Lock збільшує споживання батареї. Android усе одно може завершити Termux.",
+    "Wake Lock increases battery use. Android may still terminate Termux.",
+    "Wake Lock erhöht den Akkuverbrauch. Android kann Termux dennoch beenden."
+  ],
+  "requestedState": [
+    "Останній запит, фактичний стан не перевірено",
+    "Last request; actual state not verified",
+    "Letzte Anforderung; tatsächlicher Zustand nicht verifiziert"
+  ],
+  "enable": [
+    "Увімкнути",
+    "Enable",
+    "Aktivieren"
+  ],
+  "disable": [
+    "Вимкнути",
+    "Disable",
+    "Deaktivieren"
+  ],
+  "monitorSeconds": [
+    "Інтервал опитування, с",
+    "Sampling interval, seconds",
+    "Messintervall, Sekunden"
+  ],
+  "historySamples": [
+    "Кількість збережених вимірювань",
+    "Stored samples",
+    "Gespeicherte Messwerte"
+  ],
+  "wakeLockUnavailable": [
+    "Команда Wake Lock недоступна або завершилася помилкою.",
+    "Wake Lock command unavailable or failed.",
+    "Wake-Lock-Befehl nicht verfügbar oder fehlgeschlagen."
+  ],
+  "wakeLockEnabled": [
+    "Запит на Wake Lock виконано",
+    "Wake Lock requested",
+    "Wake Lock angefordert"
+  ],
+  "wakeLockDisabled": [
+    "Запит на зняття Wake Lock виконано",
+    "Wake Lock release requested",
+    "Freigabe von Wake Lock angefordert"
+  ],
+  "monitorFailed": [
+    "Не вдалося отримати показники",
+    "Could not collect metrics",
+    "Messwerte konnten nicht erfasst werden"
+  ],
+  "lanAccess": [
+    "Доступ із ПК у LAN",
+    "PC access on LAN",
+    "PC-Zugriff im LAN"
+  ],
+  "phoneAccess": [
+    "Доступ із телефона",
+    "Access on phone",
+    "Zugriff auf dem Telefon"
+  ],
+  "lanUnavailable": [
+    "IP недоступний через API. Подивіться адресу телефона в налаштуваннях Wi-Fi Android. ПК і телефон мають бути в одній мережі.",
+    "IP unavailable through the API. Find the phone’s IP in Android Wi-Fi settings. PC and phone must be on the same network.",
+    "IP über API nicht verfügbar. Telefon-IP in den Android-WLAN-Einstellungen nachsehen. PC und Telefon müssen im selben Netzwerk sein."
+  ],
+  "copied": [
+    "Адресу скопійовано",
+    "Address copied",
+    "Adresse kopiert"
+  ],
+  "quickActions": [
+    "Швидкі дії",
+    "Quick actions",
+    "Schnellaktionen"
+  ],
+  "openSite": [
+    "Відкрити сайт",
+    "Open site",
+    "Website öffnen"
+  ],
+  "environment": [
+    "Змінні середовища",
+    "Environment",
+    "Umgebung"
+  ],
+  "revealSecrets": [
+    "Показати значення",
+    "Reveal values",
+    "Werte anzeigen"
+  ],
+  "hideSecrets": [
+    "Приховати значення",
+    "Hide values",
+    "Werte verbergen"
+  ],
+  "variableName": [
+    "Назва змінної",
+    "Variable name",
+    "Variablenname"
+  ],
+  "addVariable": [
+    "Додати змінну",
+    "Add variable",
+    "Variable hinzufügen"
+  ],
+  "environmentSaved": [
+    "Змінні збережено. Перезапустіть проєкт для застосування.",
+    "Variables saved. Restart the project to apply.",
+    "Variablen gespeichert. Projekt zum Anwenden neu starten."
+  ],
+  "configurationHistory": [
+    "Історія конфігурацій",
+    "Configuration history",
+    "Konfigurationsverlauf"
+  ],
+  "restoreConfigurationConfirm": [
+    "Відновити конфігурацію та змінні середовища?",
+    "Restore configuration and environment variables?",
+    "Konfiguration und Umgebungsvariablen wiederherstellen?"
+  ],
+  "restore": [
+    "Відновити",
+    "Restore",
+    "Wiederherstellen"
+  ],
+  "environmentEncoding": [
+    "Значення неможливо безпечно представити у форматі .env. Змініть поєднання лапок та escape-послідовностей.",
+    "Value cannot be safely represented in .env format. Change the combination of quotes and escape sequences.",
+    "Wert nicht sicher im .env-Format darstellbar. Kombination aus Anführungszeichen und Escape-Sequenzen ändern."
+  ],
+  "operationBusy": [
+    "Операція вже виконується.",
+    "An operation is already running.",
+    "Ein Vorgang läuft bereits."
+  ],
+  "fetchUpdates": [
+    "Перевірити оновлення",
+    "Fetch updates",
+    "Aktualisierungen abrufen"
+  ],
+  "branch": [
+    "Гілка",
+    "Branch",
+    "Branch"
+  ],
+  "localCommit": [
+    "Локальний коміт",
+    "Local commit",
+    "Lokaler Commit"
+  ],
+  "remoteCommit": [
+    "Віддалений коміт",
+    "Remote commit",
+    "Entfernter Commit"
+  ],
+  "noDiff": [
+    "Відмінностей з upstream не виявлено або upstream не налаштований.",
+    "No upstream differences, or no upstream configured.",
+    "Keine Upstream-Unterschiede oder kein Upstream konfiguriert."
+  ],
+  "targetRef": [
+    "Гілка або коміт",
+    "Branch or commit",
+    "Branch oder Commit"
+  ],
+  "checkoutConfirm": [
+    "Застосувати вибрану версію коду? Проєкт має бути зупинений. Бази даних і .env не відновлюються.",
+    "Apply the selected code version? The project must be stopped. Databases and .env are not restored.",
+    "Gewählte Codeversion anwenden? Projekt muss gestoppt sein. Datenbanken und .env werden nicht wiederhergestellt."
+  ],
+  "applyVersion": [
+    "Застосувати версію",
+    "Apply version",
+    "Version anwenden"
+  ],
+  "select": [
+    "Вибрати",
+    "Select",
+    "Auswählen"
+  ],
+  "releases": [
+    "Релізи",
+    "Releases",
+    "Releases"
+  ],
+  "rollback": [
+    "Відкат коду",
+    "Roll back code",
+    "Code zurücksetzen"
+  ],
+  "stopBeforeUpdate": [
+    "Зупиніть проєкт перед оновленням коду.",
+    "Stop the project before updating code.",
+    "Projekt vor Code-Aktualisierung stoppen."
+  ],
+  "gitDirty": [
+    "Є незбережені у Git зміни. Закомітьте або збережіть їх перед оновленням.",
+    "Git has uncommitted changes. Commit or save them before updating.",
+    "Nicht eingecheckte Git-Änderungen vorhanden. Vor Aktualisierung sichern oder committen."
+  ],
+  "trackedData": [
+    "Git відстежує .env або бази даних. Приберіть їх з індексу перед оновленням коду.",
+    "Git tracks .env or database files. Remove them from the index before updating code.",
+    "Git verfolgt .env oder Datenbanken. Vor Code-Aktualisierung aus dem Index entfernen."
+  ],
+  "gitRecoveryRequired": [
+    "Оновлення та автоматичне повернення не вдалися. Перевірте Git у терміналі.",
+    "Update and recovery failed. Inspect Git in the terminal.",
+    "Aktualisierung und Wiederherstellung fehlgeschlagen. Git im Terminal prüfen."
+  ],
+  "gitUpdated": [
+    "Версію коду оновлено",
+    "Code version updated",
+    "Codeversion aktualisiert"
+  ],
+  "gitFetched": [
+    "Віддалені коміти перевірено",
+    "Remote commits fetched",
+    "Entfernte Commits abgerufen"
+  ],
+  "databases": [
+    "Бази даних",
+    "Databases",
+    "Datenbanken"
+  ],
+  "sqlHint": [
+    "SQLite бази проєктів. Внутрішня база панелі захищена.",
+    "Project SQLite databases. The panel’s internal database is protected.",
+    "SQLite-Projektdatenbanken. Die interne Panel-Datenbank ist geschützt."
+  ],
+  "databaseName": [
+    "Шлях нової бази (.sqlite / .db)",
+    "New database path (.sqlite / .db)",
+    "Pfad der neuen Datenbank (.sqlite / .db)"
+  ],
+  "createDatabase": [
+    "Створити базу",
+    "Create database",
+    "Datenbank erstellen"
+  ],
+  "downloadBackup": [
+    "Завантажити копію",
+    "Download backup",
+    "Sicherung herunterladen"
+  ],
+  "sqlConsole": [
+    "SQL-консоль",
+    "SQL console",
+    "SQL-Konsole"
+  ],
+  "execute": [
+    "Виконати",
+    "Execute",
+    "Ausführen"
+  ],
+  "tables": [
+    "Таблиці",
+    "Tables",
+    "Tabellen"
+  ],
+  "changedRows": [
+    "Змінено рядків",
+    "Rows changed",
+    "Geänderte Zeilen"
+  ],
+  "rowsLimited": [
+    "Результат обмежено: 500 рядків або 2 MB.",
+    "Result limited to 500 rows or 2 MB.",
+    "Ergebnis auf 500 Zeilen oder 2 MB begrenzt."
+  ],
+  "singleStatementOnly": [
+    "Виконуйте один SQL-запит за раз.",
+    "Execute one SQL statement at a time.",
+    "Jeweils eine SQL-Anweisung ausführen."
+  ],
+  "sqlFailed": [
+    "SQL-помилка або заборонена операція. ATTACH, розширення та службові PRAGMA заборонені.",
+    "SQL error or forbidden operation. ATTACH, extensions and administrative PRAGMAs are blocked.",
+    "SQL-Fehler oder verbotener Vorgang. ATTACH, Erweiterungen und administrative PRAGMAs sind gesperrt."
+  ],
+  "sqlTimeout": [
+    "SQL-запит перевищив ліміт 3 секунди та був зупинений.",
+    "SQL query exceeded 3 seconds and was terminated.",
+    "SQL-Abfrage nach 3 Sekunden abgebrochen."
+  ],
+  "databaseCreated": [
+    "Базу даних створено",
+    "Database created",
+    "Datenbank erstellt"
+  ],
+  "files": [
+    "Файли",
+    "Files",
+    "Dateien"
+  ],
+  "terminal": [
+    "Термінал",
+    "Terminal",
+    "Terminal"
+  ],
+  "filesHint": [
+    "Керуйте файлами та редагуйте код.",
+    "Manage files and edit code.",
+    "Dateien verwalten und Code bearbeiten."
+  ],
+  "home": [
+    "Домашня директорія",
+    "Home directory",
+    "Home-Verzeichnis"
+  ],
+  "shared": [
+    "Сховище Android",
+    "Android storage",
+    "Android-Speicher"
+  ],
+  "parentDirectory": [
+    "Вгору",
+    "Parent",
+    "Übergeordnet"
+  ],
+  "newFile": [
+    "Новий файл",
+    "New file",
+    "Neue Datei"
+  ],
+  "newDirectory": [
+    "Нова папка",
+    "New folder",
+    "Neuer Ordner"
+  ],
+  "fileName": [
+    "Назва файлу або папки",
+    "File or folder name",
+    "Datei- oder Ordnername"
+  ],
+  "upload": [
+    "Завантажити файл",
+    "Upload file",
+    "Datei hochladen"
+  ],
+  "download": [
+    "Скачати",
+    "Download",
+    "Herunterladen"
+  ],
+  "destination": [
+    "Новий шлях відносно поточної кореневої директорії",
+    "New path relative to the current root",
+    "Neuer Pfad relativ zum aktuellen Stammverzeichnis"
+  ],
+  "renameMove": [
+    "Перейменувати / перемістити",
+    "Rename / move",
+    "Umbenennen / verschieben"
+  ],
+  "copy": [
+    "Копіювати",
+    "Copy",
+    "Kopieren"
+  ],
+  "delete": [
+    "Видалити",
+    "Delete",
+    "Löschen"
+  ],
+  "deleteConfirm": [
+    "Безповоротно видалити?",
+    "Permanently delete?",
+    "Endgültig löschen?"
+  ],
+  "discardChanges": [
+    "Відкинути незбережені зміни?",
+    "Discard unsaved changes?",
+    "Ungespeicherte Änderungen verwerfen?"
+  ],
+  "fileSaved": [
+    "Файл збережено",
+    "File saved",
+    "Datei gespeichert"
+  ],
+  "fileChanged": [
+    "Файлову операцію виконано",
+    "File operation completed",
+    "Dateivorgang abgeschlossen"
+  ],
+  "storagePermission": [
+    "Сховище недоступне. Виконайте termux-setup-storage у Termux та надайте дозвіл Android.",
+    "Storage unavailable. Run termux-setup-storage in Termux and grant Android permission.",
+    "Speicher nicht verfügbar. termux-setup-storage in Termux ausführen und Android-Zugriff erlauben."
+  ],
+  "protectedPath": [
+    "Службова директорія панелі захищена.",
+    "Panel internal directory is protected.",
+    "Internes Panel-Verzeichnis ist geschützt."
+  ],
+  "tooManyFiles": [
+    "Забагато файлів для однієї операції.",
+    "Too many files for one operation.",
+    "Zu viele Dateien für einen Vorgang."
+  ],
+  "fileTooLarge": [
+    "Ліміт: 1 MB для редактора, 8 MB для завантаження.",
+    "Limit: 1 MB for editing, 8 MB for uploads.",
+    "Limit: 1 MB im Editor, 8 MB beim Hochladen."
+  ],
+  "binaryFile": [
+    "Бінарний файл: скористайтеся завантаженням.",
+    "Binary file: use download.",
+    "Binärdatei: bitte herunterladen."
+  ],
+  "confirmationRequired": [
+    "Потрібне підтвердження дії.",
+    "Confirmation is required.",
+    "Bestätigung erforderlich."
+  ],
+  "fileExists": [
+    "Файл уже існує.",
+    "File already exists.",
+    "Datei existiert bereits."
+  ],
+  "terminalWarning": [
+    "Повний адміністративний доступ до Termux. Команди мають права користувача панелі.",
+    "Full administrative access to Termux. Commands run with the panel user’s privileges.",
+    "Voller administrativer Termux-Zugriff. Befehle laufen mit den Rechten des Panel-Benutzers."
+  ],
+  "reconnect": [
+    "Підключити знову",
+    "Reconnect",
+    "Neu verbinden"
+  ],
+  "terminalDisconnected": [
+    "Термінал від’єднано.",
+    "Terminal disconnected.",
+    "Terminal getrennt."
+  ],
+  "ptyUnavailable": [
+    "PTY-адаптер недоступний. Перевірте встановлення нативного модуля для своєї платформи.",
+    "PTY adapter unavailable. Check the native module installation for your platform.",
+    "PTY-Adapter nicht verfügbar. Installation des nativen Moduls für Ihre Plattform prüfen."
+  ],
+  "terminalLimit": [
+    "Дозволено не більше 4 терміналів одночасно.",
+    "At most 4 simultaneous terminals are allowed.",
+    "Maximal 4 gleichzeitige Terminals erlaubt."
+  ],
+  "terminalOpened": [
+    "Термінал відкрито",
+    "Terminal opened",
+    "Terminal geöffnet"
+  ],
+  "projectsHint": [
+    "Створюйте та запускайте програми на своєму пристрої.",
+    "Create and run applications on your device.",
+    "Anwendungen auf Ihrem Gerät erstellen und starten."
+  ],
+  "cancel": [
+    "Скасувати",
+    "Cancel",
+    "Abbrechen"
+  ],
+  "createProject": [
+    "Створити проєкт",
+    "Create project",
+    "Projekt erstellen"
+  ],
+  "projectName": [
+    "Назва проєкту",
+    "Project name",
+    "Projektname"
+  ],
+  "source": [
+    "Джерело",
+    "Source",
+    "Quelle"
+  ],
+  "template": [
+    "Шаблон",
+    "Template",
+    "Vorlage"
+  ],
+  "git": [
+    "Git-репозиторій",
+    "Git repository",
+    "Git-Repository"
+  ],
+  "zip": [
+    "ZIP-архів",
+    "ZIP archive",
+    "ZIP-Archiv"
+  ],
+  "existing": [
+    "Наявна директорія",
+    "Existing directory",
+    "Vorhandenes Verzeichnis"
+  ],
+  "projectPort": [
+    "Порт проєкту",
+    "Project port",
+    "Projekt-Port"
+  ],
+  "repository": [
+    "URL репозиторію",
+    "Repository URL",
+    "Repository-URL"
+  ],
+  "archive": [
+    "ZIP-файл, до 16 MB",
+    "ZIP file, up to 16 MB",
+    "ZIP-Datei, bis 16 MB"
+  ],
+  "existingHint": [
+    "Назва має відповідати наявній папці всередині директорії проєктів.",
+    "The name must match an existing folder inside the projects directory.",
+    "Der Name muss einem vorhandenen Ordner im Projektverzeichnis entsprechen."
+  ],
+  "dependenciesHint": [
+    "Після створення перевірте команду запуску та вручну встановіть залежності.",
+    "After creation, review the startup command and install dependencies manually.",
+    "Nach dem Erstellen Startbefehl prüfen und Abhängigkeiten manuell installieren."
+  ],
+  "cards": [
+    "Картки",
+    "Cards",
+    "Karten"
+  ],
+  "table": [
+    "Таблиця",
+    "Table",
+    "Tabelle"
+  ],
+  "noProjects": [
+    "Перший проєкт починається тут",
+    "Your first project starts here",
+    "Hier beginnt Ihr erstes Projekt"
+  ],
+  "running": [
+    "Працює",
+    "Running",
+    "Läuft"
+  ],
+  "stopped": [
+    "Зупинено",
+    "Stopped",
+    "Gestoppt"
+  ],
+  "failed": [
+    "Помилка",
+    "Failed",
+    "Fehlgeschlagen"
+  ],
+  "restarting": [
+    "Перезапуск",
+    "Restarting",
+    "Neustart"
+  ],
+  "start": [
+    "Запустити",
+    "Start",
+    "Starten"
+  ],
+  "stop": [
+    "Зупинити",
+    "Stop",
+    "Stoppen"
+  ],
+  "restart": [
+    "Перезапустити",
+    "Restart",
+    "Neu starten"
+  ],
+  "openProject": [
+    "Відкрити",
+    "Open",
+    "Öffnen"
+  ],
+  "overview": [
+    "Огляд",
+    "Overview",
+    "Übersicht"
+  ],
+  "console": [
+    "Консоль",
+    "Console",
+    "Konsole"
+  ],
+  "configuration": [
+    "Конфігурація",
+    "Configuration",
+    "Konfiguration"
+  ],
+  "processUptime": [
+    "Час роботи процесу",
+    "Process uptime",
+    "Prozesslaufzeit"
+  ],
+  "autostart": [
+    "Автозапуск",
+    "Autostart",
+    "Autostart"
+  ],
+  "enabled": [
+    "Увімкнено",
+    "Enabled",
+    "Aktiviert"
+  ],
+  "disabled": [
+    "Вимкнено",
+    "Disabled",
+    "Deaktiviert"
+  ],
+  "noLogs": [
+    "Виводу ще немає.",
+    "No output yet.",
+    "Noch keine Ausgabe."
+  ],
+  "executable": [
+    "Виконуваний файл",
+    "Executable",
+    "Programm"
+  ],
+  "arguments": [
+    "Аргументи (JSON-масив)",
+    "Arguments (JSON array)",
+    "Argumente (JSON-Array)"
+  ],
+  "dependencyExecutable": [
+    "Команда залежностей",
+    "Dependencies executable",
+    "Programm für Abhängigkeiten"
+  ],
+  "maxRestarts": [
+    "Максимум аварійних перезапусків",
+    "Maximum crash restarts",
+    "Maximale Neustarts nach Absturz"
+  ],
+  "logLimitMb": [
+    "Ліміт журналу, MB",
+    "Log size limit, MB",
+    "Protokolllimit, MB"
+  ],
+  "restartPolicy": [
+    "Перезапускати після аварії",
+    "Restart after a crash",
+    "Nach Absturz neu starten"
+  ],
+  "installDependencies": [
+    "Встановити залежності",
+    "Install dependencies",
+    "Abhängigkeiten installieren"
+  ],
+  "commandHint": [
+    "Команда та аргументи запускаються без shell. Для shell-команд явно вкажіть bash і аргументи. Зміни застосовуються при наступному запуску.",
+    "Executable and arguments run without a shell. Explicitly use bash and arguments for shell commands. Changes apply on next start.",
+    "Programm und Argumente werden ohne Shell ausgeführt. Für Shell-Befehle bash explizit angeben. Änderungen gelten beim nächsten Start."
+  ],
+  "projectCreated": [
+    "Проєкт створено",
+    "Project created",
+    "Projekt erstellt"
+  ],
+  "projectConfigured": [
+    "Конфігурацію збережено",
+    "Configuration saved",
+    "Konfiguration gespeichert"
+  ],
+  "projectStarted": [
+    "Проєкт запущено",
+    "Project started",
+    "Projekt gestartet"
+  ],
+  "projectStopped": [
+    "Проєкт зупинено",
+    "Project stopped",
+    "Projekt gestoppt"
+  ],
+  "projectExited": [
+    "Процес завершився",
+    "Process exited",
+    "Prozess beendet"
+  ],
+  "projectCrashed": [
+    "Процес аварійно завершився",
+    "Process crashed",
+    "Prozess abgestürzt"
+  ],
+  "projectRestarting": [
+    "Автоматичний перезапуск",
+    "Automatic restart",
+    "Automatischer Neustart"
+  ],
+  "restartLimitReached": [
+    "Ліміт перезапусків вичерпано",
+    "Restart limit reached",
+    "Neustartlimit erreicht"
+  ],
+  "autostartFailed": [
+    "Автозапуск не вдався",
+    "Autostart failed",
+    "Autostart fehlgeschlagen"
+  ],
+  "dependenciesInstalled": [
+    "Залежності встановлено",
+    "Dependencies installed",
+    "Abhängigkeiten installiert"
+  ],
+  "portConflict": [
+    "Порт уже зайнятий або призначений іншому проєкту.",
+    "Port is occupied or assigned to another project.",
+    "Port belegt oder einem anderen Projekt zugewiesen."
+  ],
+  "projectExists": [
+    "Проєкт або директорія вже існує.",
+    "Project or directory already exists.",
+    "Projekt oder Verzeichnis existiert bereits."
+  ],
+  "invalidRepository": [
+    "Вкажіть GitHub/GitLab HTTPS або SSH URL без токена.",
+    "Use a GitHub/GitLab HTTPS or SSH URL without a token.",
+    "GitHub/GitLab-HTTPS- oder SSH-URL ohne Token angeben."
+  ],
+  "invalidArchive": [
+    "Пошкоджений або небезпечний ZIP-архів.",
+    "Corrupt or unsafe ZIP archive.",
+    "Beschädigtes oder unsicheres ZIP-Archiv."
+  ],
+  "archiveTooLarge": [
+    "Перевищено ліміт архіву: 16 MB ZIP, 128 MB вмісту, 10 000 записів.",
+    "Archive limit exceeded: 16 MB ZIP, 128 MB expanded, 10,000 entries.",
+    "Archivlimit überschritten: 16 MB ZIP, 128 MB entpackt, 10.000 Einträge."
+  ],
+  "commandFailed": [
+    "Команда завершилася помилкою. Перевірте залежності, команду та журнали.",
+    "Command failed. Check dependencies, command and logs.",
+    "Befehl fehlgeschlagen. Abhängigkeiten, Befehl und Protokolle prüfen."
+  ],
+  "commandTimeout": [
+    "Час виконання команди вичерпано.",
+    "Command timed out.",
+    "Zeitlimit des Befehls überschritten."
+  ],
+  "venvMissing": [
+    "Віртуальне середовище Python відсутнє.",
+    "Python virtual environment is missing.",
+    "Virtuelle Python-Umgebung fehlt."
+  ],
+  "processUnavailable": [
+    "Немає зв’язку з наглядачем процесу.",
+    "Cannot reach the process supervisor.",
+    "Prozessüberwachung nicht erreichbar."
+  ],
+  "orphanedProcess": [
+    "Наглядач завершився, але PID програми ще існує. Перевірте процес у Termux перед повторним запуском.",
+    "Supervisor exited, but the application PID still exists. Inspect it in Termux before restarting.",
+    "Überwachung beendet, aber Programm-PID existiert noch. Vor Neustart in Termux prüfen."
+  ],
+  "immutableProjectPath": [
+    "Назву директорії та тип проєкту змінити не можна.",
+    "Project directory name and type cannot be changed.",
+    "Projektverzeichnis und Typ können nicht geändert werden."
+  ],
+  "noDependenciesCommand": [
+    "Команду залежностей не налаштовано.",
+    "No dependencies command configured.",
+    "Kein Befehl für Abhängigkeiten konfiguriert."
+  ],
+  "nextCompatibility": [
+    "Next.js потребує перевірки SWC/WASM на вашій версії Termux. Сумісність цього шаблону на пристрої ще не підтверджено.",
+    "Next.js requires SWC/WASM verification on your Termux version. This template has not been device-validated.",
+    "Next.js erfordert SWC/WASM-Prüfung in Ihrer Termux-Version. Diese Vorlage wurde noch nicht auf dem Gerät geprüft."
+  ],
+  "invalidPath": [
+    "Цей шлях заборонено.",
+    "This path is not allowed.",
+    "Dieser Pfad ist nicht erlaubt."
+  ],
+  "dashboard": [
+    "Огляд",
+    "Overview",
+    "Übersicht"
+  ],
+  "projects": [
+    "Проєкти",
+    "Projects",
+    "Projekte"
+  ],
+  "settings": [
+    "Налаштування",
+    "Settings",
+    "Einstellungen"
+  ],
+  "logout": [
+    "Вийти",
+    "Sign out",
+    "Abmelden"
+  ],
+  "welcome": [
+    "Ваш сервер. Під контролем.",
+    "Your server. Under control.",
+    "Ihr Server. Unter Kontrolle."
+  ],
+  "subtitle": [
+    "Стан пристрою та останні події в одному місці.",
+    "Device health and recent activity in one place.",
+    "Gerätestatus und letzte Ereignisse an einem Ort."
+  ],
+  "local": [
+    "Локальний сервер",
+    "Local server",
+    "Lokaler Server"
+  ],
+  "memory": [
+    "Оперативна пам’ять",
+    "Memory",
+    "Arbeitsspeicher"
+  ],
+  "storage": [
+    "Сховище",
+    "Storage",
+    "Speicher"
+  ],
+  "uptime": [
+    "Час роботи панелі",
+    "Panel uptime",
+    "Panel-Laufzeit"
+  ],
+  "cpu": [
+    "Навантаження CPU",
+    "CPU usage",
+    "CPU-Auslastung"
+  ],
+  "unavailable": [
+    "Недоступно",
+    "Unavailable",
+    "Nicht verfügbar"
+  ],
+  "recent": [
+    "Останні події",
+    "Recent activity",
+    "Letzte Ereignisse"
+  ],
+  "noEvents": [
+    "Подій поки немає.",
+    "No events yet.",
+    "Noch keine Ereignisse."
+  ],
+  "system": [
+    "Система",
+    "System",
+    "System"
+  ],
+  "dependencies": [
+    "Залежності",
+    "Dependencies",
+    "Abhängigkeiten"
+  ],
+  "setup": [
+    "Налаштуйте свій сервер",
+    "Set up your server",
+    "Server einrichten"
+  ],
+  "setupHint": [
+    "Створіть єдиного адміністратора панелі. Telegram і ngrok можна підключити пізніше.",
+    "Create the panel’s administrator. Telegram and ngrok can be connected later.",
+    "Erstellen Sie den Administrator. Telegram und ngrok können später verbunden werden."
+  ],
+  "login": [
+    "Увійти до панелі",
+    "Sign in to your panel",
+    "Am Panel anmelden"
+  ],
+  "username": [
+    "Логін",
+    "Username",
+    "Benutzername"
+  ],
+  "password": [
+    "Пароль",
+    "Password",
+    "Passwort"
+  ],
+  "passwordHint": [
+    "Щонайменше 12 символів",
+    "At least 12 characters",
+    "Mindestens 12 Zeichen"
+  ],
+  "createAdmin": [
+    "Створити адміністратора",
+    "Create administrator",
+    "Administrator erstellen"
+  ],
+  "port": [
+    "Порт панелі",
+    "Panel port",
+    "Panel-Port"
+  ],
+  "language": [
+    "Мова",
+    "Language",
+    "Sprache"
+  ],
+  "save": [
+    "Зберегти",
+    "Save changes",
+    "Speichern"
+  ],
+  "saving": [
+    "Зачекайте…",
+    "Please wait…",
+    "Bitte warten…"
+  ],
+  "general": [
+    "Загальні",
+    "General",
+    "Allgemein"
+  ],
+  "security": [
+    "Безпека",
+    "Security",
+    "Sicherheit"
+  ],
+  "sessionMinutes": [
+    "Тайм-аут бездіяльності, хв",
+    "Idle session timeout, minutes",
+    "Inaktivitätslimit, Minuten"
+  ],
+  "sessions": [
+    "Активні сесії",
+    "Active sessions",
+    "Aktive Sitzungen"
+  ],
+  "revoke": [
+    "Завершити",
+    "Revoke",
+    "Widerrufen"
+  ],
+  "currentPassword": [
+    "Поточний пароль",
+    "Current password",
+    "Aktuelles Passwort"
+  ],
+  "changeCredentials": [
+    "Змінити логін і пароль",
+    "Change login and password",
+    "Zugangsdaten ändern"
+  ],
+  "credentialsHint": [
+    "Усі сесії буде завершено.",
+    "All sessions will be signed out.",
+    "Alle Sitzungen werden beendet."
+  ],
+  "saved": [
+    "Збережено. Зміна порту набуде чинності після перезапуску.",
+    "Saved. Port changes take effect after restart.",
+    "Gespeichert. Portänderungen gelten nach einem Neustart."
+  ],
+  "projectsDirectory": [
+    "Директорія проєктів",
+    "Projects directory",
+    "Projektverzeichnis"
+  ],
+  "theme": [
+    "Тема",
+    "Theme",
+    "Darstellung"
+  ],
+  "dark": [
+    "Темна",
+    "Dark",
+    "Dunkel"
+  ],
+  "light": [
+    "Світла",
+    "Light",
+    "Hell"
+  ],
+  "refresh": [
+    "Оновити",
+    "Refresh",
+    "Aktualisieren"
+  ],
+  "menu": [
+    "Меню",
+    "Menu",
+    "Menü"
+  ],
+  "invalidInput": [
+    "Перевірте заповнені поля.",
+    "Check the entered fields.",
+    "Bitte prüfen Sie die Eingaben."
+  ],
+  "unauthorized": [
+    "Увійдіть знову: сесія завершилась.",
+    "Please sign in again: your session expired.",
+    "Bitte erneut anmelden: Sitzung abgelaufen."
+  ],
+  "invalidCredentials": [
+    "Неправильний логін або пароль.",
+    "Incorrect username or password.",
+    "Benutzername oder Passwort falsch."
+  ],
+  "loginBlocked": [
+    "Вхід заблоковано на 5 хвилин.",
+    "Sign-in is blocked for 5 minutes.",
+    "Anmeldung für 5 Minuten gesperrt."
+  ],
+  "originRejected": [
+    "Запит з іншого сайту заблоковано.",
+    "Cross-site request blocked.",
+    "Seitenübergreifende Anfrage blockiert."
+  ],
+  "csrfRejected": [
+    "Оновіть сторінку та повторіть дію.",
+    "Refresh the page and try again.",
+    "Seite aktualisieren und erneut versuchen."
+  ],
+  "alreadyConfigured": [
+    "Адміністратор уже створений. Увійдіть.",
+    "Administrator already exists. Sign in.",
+    "Administrator existiert bereits. Bitte anmelden."
+  ],
+  "internalError": [
+    "Операція не вдалася. Перевірте журнал системи.",
+    "Operation failed. Check system events.",
+    "Vorgang fehlgeschlagen. Systemereignisse prüfen."
+  ],
+  "networkError": [
+    "Немає зв’язку із сервером.",
+    "Cannot reach the server.",
+    "Server nicht erreichbar."
+  ],
+  "notFound": [
+    "Не знайдено.",
+    "Not found.",
+    "Nicht gefunden."
+  ],
+  "setupCompleted": [
+    "Початкове налаштування завершено",
+    "Initial setup completed",
+    "Einrichtung abgeschlossen"
+  ],
+  "loginSucceeded": [
+    "Адміністратор увійшов",
+    "Administrator signed in",
+    "Administrator angemeldet"
+  ],
+  "loginFailed": [
+    "Невдала спроба входу",
+    "Failed sign-in attempt",
+    "Fehlgeschlagene Anmeldung"
+  ],
+  "panelStarted": [
+    "Панель запущено",
+    "Panel started",
+    "Panel gestartet"
+  ],
+  "sessionRevoked": [
+    "Сесію завершено",
+    "Session revoked",
+    "Sitzung widerrufen"
+  ],
+  "credentialsChanged": [
+    "Облікові дані змінено",
+    "Credentials changed",
+    "Zugangsdaten geändert"
+  ],
+  "settingsSaved": [
+    "Налаштування збережено",
+    "Settings saved",
+    "Einstellungen gespeichert"
+  ],
+  "optional": [
+    "Необов’язково",
+    "Optional",
+    "Optional"
+  ],
+  "used": [
+    "використано",
+    "used",
+    "belegt"
+  ],
+  "restoreRecoveryRequired": [
+    "Відновлення потребує аварійного відкату. Збережіть temp/restore-* та перезапустіть панель; за повторної помилки не видаляйте журнал і undo-файли.",
+    "Restore requires recovery. Preserve temp/restore-* and restart the panel; if recovery fails, keep the journal and undo files.",
+    "Wiederherstellung benötigt Fehlerbehebung. temp/restore-* behalten und Panel neu starten; bei erneutem Fehler Journal und Undo-Dateien behalten."
+  ],
+  "restoreInterruptedRecovered": [
+    "Незавершене відновлення безпечно скасовано після перезапуску",
+    "Interrupted restore was rolled back after restart",
+    "Unterbrochene Wiederherstellung nach Neustart zurückgesetzt"
+  ],
+  "localOnly": [
+    "Панель запущено лише на loopback. Для доступу з ПК використайте HOST=0.0.0.0 і перезапустіть її.",
+    "Panel is bound to loopback only. Restart with HOST=0.0.0.0 for PC access.",
+    "Panel ist nur an Loopback gebunden. Für PC-Zugriff mit HOST=0.0.0.0 neu starten."
+  ],
+  "panelLogLimitMb": [
+    "Ліміт системного JSONL-журналу, MB",
+    "System JSONL log limit, MB",
+    "Limit des JSONL-Systemprotokolls, MB"
+  ],
+  "currentVersion": [
+    "Поточна версія",
+    "Current version",
+    "Aktuelle Version"
+  ],
+  "latestVersion": [
+    "Останній стабільний реліз",
+    "Latest stable release",
+    "Neueste stabile Version"
+  ],
+  "updateCheckFailed": [
+    "Не вдалося перевірити віддалений репозиторій. Перевірте origin, доступ до мережі та Git-авторизацію.",
+    "Could not check the remote repository. Check origin, network and Git authentication.",
+    "Remote-Repository konnte nicht geprüft werden. Origin, Netzwerk und Git-Anmeldung prüfen."
+  ]
+}

@@ -1,0 +1,300 @@
+import type { FastifyInstance } from "fastify";
+import { homedir } from "node:os";
+import { basename, dirname, join, relative, sep, isAbsolute } from "node:path";
+import {
+  readdir,
+  readFile,
+  writeFile,
+  mkdir,
+  rename,
+  rm,
+  cp,
+  lstat,
+  realpath,
+  stat,
+  mkdtemp,
+} from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import type { Store } from "./db.ts";
+import type { Paths } from "./config.ts";
+import { safePath } from "./paths.ts";
+import { project } from "./projects/model.ts";
+import { AppError } from "./errors.ts";
+import { createZip, extractZip } from "./archive.ts";
+import {cleanupLater} from './cleanup.ts';
+const location = z.object({
+  root: z.string().max(100),
+  path: z.string().max(2048).default(""),
+});
+const inside = (root: string, target: string) => {
+  const rel = relative(root, target);
+  return rel === "" || (!isAbsolute(rel) && !rel.startsWith(".." + sep) && rel !== "..");
+};
+export async function fileRoot(key: string, store: Store, paths: Paths) {
+  if (key.startsWith("project:"))
+    return safePath(
+      paths.projects,
+      project(store, z.uuid().parse(key.slice(8))).name,
+    );
+  if (key === "home") return realpath(homedir());
+  if (key === "shared") {
+    try {
+      return await realpath(join(homedir(), "storage", "shared"));
+    } catch {
+      throw new AppError("storagePermission");
+    }
+  }
+  throw new AppError("invalidPath");
+}
+export async function fileTarget(
+  root: string,
+  path: string,
+  paths: Paths,
+  missing = false,
+) {
+  const target = await safePath(root, path, missing);
+  for (const name of ["database", "config", "temp"])
+    if (inside(join(paths.root, name), target))
+      throw new AppError("protectedPath");
+  return target;
+}
+async function treeSize(path: string) {
+  let bytes = 0,
+    count = 0;
+  async function visit(p: string) {
+    const s = await lstat(p);
+    if (s.isSymbolicLink()) throw new AppError("invalidPath");
+    if (++count > 100000) throw new AppError("tooManyFiles");
+    if (s.isDirectory()) {
+      for (const name of await readdir(p)) await visit(join(p, name));
+    } else bytes += s.size;
+  }
+  await visit(path);
+  return bytes;
+}
+export async function fileRoutes(
+  app: FastifyInstance,
+  store: Store,
+  paths: Paths,
+) {
+  app.get("/api/files/image", async (req, reply) => {
+    const body = location.parse(req.query),
+      root = await fileRoot(body.root, store, paths),
+      target = await fileTarget(root, body.path, paths),
+      extension = target.split(".").pop()?.toLowerCase();
+    const mime: Record<string, string> = {
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+    };
+    if (!extension || !mime[extension]) throw new AppError("binaryFile");
+    const s = await stat(target);
+    if (!s.isFile() || s.size > 8 * 1024 * 1024)
+      throw new AppError("fileTooLarge");
+    return reply.type(mime[extension]).send(createReadStream(target));
+  });
+  app.get("/api/files/zip", async (req, reply) => {
+    const body = location.parse(req.query),
+      root = await fileRoot(body.root, store, paths),
+      target = await fileTarget(root, body.path, paths);
+    // Do not archive a parent of protected panel data through the general file tool.
+    for (const name of ["database", "config", "temp"])
+      if (inside(target, join(paths.root, name)))
+        throw new AppError("protectedPath");
+    const stage = await mkdtemp(join(paths.temp, "zip-")),
+      output = join(stage, "files.zip");
+    try {
+      await createZip(target, output);
+      const stream = createReadStream(output);
+      stream.on("close", () => {
+        cleanupLater(()=>rm(stage, { recursive: true, force: true }),store);
+      });
+      reply.header("Content-Disposition", 'attachment; filename="files.zip"');
+      return reply.type("application/zip").send(stream);
+    } catch (e) {
+      await rm(stage, { recursive: true, force: true });
+      throw e;
+    }
+  });
+  app.post("/api/files/extract", async (req) => {
+    const body = location
+        .extend({ destination: z.string().min(1).max(2048) })
+        .parse(req.body),
+      root = await fileRoot(body.root, store, paths);
+    const source = await fileTarget(root, body.path, paths),
+      destination = await fileTarget(root, body.destination, paths, true);
+    try {
+      await lstat(destination);
+      throw new AppError("fileExists");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+    if ((await stat(source)).size > 16 * 1024 * 1024)
+      throw new AppError("archiveTooLarge");
+    const stage = await mkdtemp(join(paths.temp, "extract-")),
+      content = join(stage, "content");
+    await mkdir(content);
+    try {
+      await extractZip(await readFile(source), content);
+      await rename(content, destination);
+      store.event("files", "fileChanged");
+      return { ok: true };
+    } finally {
+      await rm(stage, { recursive: true, force: true });
+    }
+  });
+  app.get("/api/files/roots", async () => {
+    const roots = [
+      { id: "home", label: "home", available: true },
+      { id: "shared", label: "shared", available: false },
+    ];
+    try {
+      await fileRoot("shared", store, paths);
+      roots[1].available = true;
+    } catch {}
+    return roots;
+  });
+  app.get("/api/files", async (req) => {
+    const query = location.parse(req.query),
+      root = await fileRoot(query.root, store, paths),
+      target = await fileTarget(root, query.path, paths);
+    const entries = await readdir(target, { withFileTypes: true });
+    if (entries.length > 5000) throw new AppError("tooManyFiles");
+    return Promise.all(
+      entries
+        .sort(
+          (a, b) =>
+            Number(b.isDirectory()) - Number(a.isDirectory()) ||
+            a.name.localeCompare(b.name),
+        )
+        .map(async (e) => {
+          const s = await lstat(join(target, e.name));
+          return {
+            name: e.name,
+            directory: e.isDirectory(),
+            symlink: e.isSymbolicLink(),
+            size: s.size,
+            modified: s.mtimeMs,
+          };
+        }),
+    );
+  });
+  app.get("/api/files/content", async (req, reply) => {
+    const query = location
+        .extend({ download: z.enum(["true"]).optional() })
+        .parse(req.query),
+      root = await fileRoot(query.root, store, paths),
+      target = await fileTarget(root, query.path, paths);
+    const s = await stat(target);
+    if (!s.isFile()) throw new AppError("invalidPath");
+    if (query.download) {
+      reply.header(
+        "Content-Disposition",
+        "attachment; filename*=UTF-8''" + encodeURIComponent(basename(target)),
+      );
+      return reply
+        .type("application/octet-stream")
+        .send(createReadStream(target));
+    }
+    if (s.size > 1024 * 1024) throw new AppError("fileTooLarge");
+    const data = await readFile(target);
+    if (data.includes(0)) throw new AppError("binaryFile");
+    return { text: data.toString("utf8") };
+  });
+  app.put(
+    "/api/files/content",
+    { bodyLimit: 12 * 1024 * 1024 },
+    async (req) => {
+      const body = location
+        .extend({
+          text: z
+            .string()
+            .max(1024 * 1024)
+            .optional(),
+          base64: z
+            .string()
+            .max(11 * 1024 * 1024)
+            .optional(),
+          overwrite: z.boolean().default(false),
+        })
+        .parse(req.body);
+      if ((body.text === undefined) === (body.base64 === undefined))
+        throw new AppError("invalidInput");
+      const root = await fileRoot(body.root, store, paths),
+        target = await fileTarget(root, body.path, paths, true);
+      if (target === root) throw new AppError("invalidPath");
+      const data =
+        body.base64 === undefined
+          ? Buffer.from(body.text!)
+          : Buffer.from(body.base64, "base64");
+      if (data.length > 8 * 1024 * 1024) throw new AppError("fileTooLarge");
+      if (!body.overwrite)
+        await writeFile(target, data, { flag: "wx", mode: 0o600 });
+      else {
+        const temporary = join(dirname(target), ".panel-write-" + randomUUID());
+        try {
+          await writeFile(temporary, data, { flag: "wx", mode: 0o600 });
+          await rename(temporary, target);
+        } finally {
+          await rm(temporary, { force: true });
+        }
+      }
+      store.event("files", "fileSaved");
+      return { ok: true };
+    },
+  );
+  app.post("/api/files/action", async (req) => {
+    const body = location
+      .extend({
+        action: z.enum(["mkdir", "delete", "move", "copy", "size"]),
+        destination: z.string().max(2048).optional(),
+        confirm: z.boolean().default(false),
+      })
+      .parse(req.body);
+    const root = await fileRoot(body.root, store, paths),
+      target = await fileTarget(
+        root,
+        body.path,
+        paths,
+        body.action === "mkdir",
+      );
+    if (target === root) throw new AppError("invalidPath");
+    if (body.action === "size") return { bytes: await treeSize(target) };
+    if (body.action === "mkdir") await mkdir(target, { mode: 0o700 });
+    if (body.action === "delete") {
+      if (!body.confirm) throw new AppError("confirmationRequired");
+      for (const name of ["database", "config", "temp"])
+        if (inside(target, join(paths.root, name)))
+          throw new AppError("protectedPath");
+      await rm(target, { recursive: true });
+    }
+    if (body.action === "copy" || body.action === "move") {
+      if (!body.destination) throw new AppError("invalidInput");
+      const destination = await fileTarget(root, body.destination, paths, true);
+      if (inside(target, destination)) throw new AppError("invalidPath");
+      for (const name of ["database", "config", "temp"])
+        if (inside(target, join(paths.root, name)))
+          throw new AppError("protectedPath");
+      try {
+        await lstat(destination);
+        throw new AppError("fileExists");
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      }
+      await treeSize(target);
+      if (body.action === "copy")
+        await cp(target, destination, {
+          recursive: true,
+          errorOnExist: true,
+          force: false,
+        });
+      else await rename(target, destination);
+    }
+    store.event("files", "fileChanged");
+    return { ok: true };
+  });
+}
