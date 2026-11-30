@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  rm,
+  mkdir,
+  writeFile,
+  readFile,
+  rename,
+} from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -146,6 +153,203 @@ test("autostart resumes management without duplicating a running process", async
   await f.reopen();
   await f.ctx.manager.autostart();
   assert.equal((await f.ctx.manager.status(id)).pid, before.pid);
+});
+test("deleting a stopped project removes its directory, runtime, logs and related records", async (t) => {
+  const f = await fixture(t),
+    { id, dir } = await f.add("delete-stopped", "setInterval(()=>{},1000)");
+  for (const suffix of ["stdout", "stderr", "dependencies"])
+    await writeFile(join(f.ctx.paths.logs, id + "." + suffix + ".log"), "log");
+  f.ctx.store.event(id, "projectConfigured");
+  f.ctx.store.db
+    .prepare(
+      "INSERT INTO configurations(project_id,time,config,environment) VALUES(?,?,?,?)",
+    )
+    .run(id, Date.now(), "{}", "{}");
+  f.ctx.store.db
+    .prepare(
+      "INSERT INTO releases(project_id,time,commit_hash,config) VALUES(?,?,?,?)",
+    )
+    .run(id, Date.now(), "abc", "{}");
+  f.ctx.store.db
+    .prepare("INSERT INTO tunnels(id,project_id,name,port) VALUES(?,?,?,?)")
+    .run(randomUUID(), id, "test", 3000);
+  const event = f.ctx.store.db
+    .prepare("SELECT id FROM events WHERE source=?")
+    .get(id)!.id;
+  f.ctx.store.db
+    .prepare(
+      "INSERT INTO notifications(event_id,time,level,source,message) VALUES(?,?,?,?,?)",
+    )
+    .run(event, Date.now(), "INFO", id, "event");
+  const result = await f.ctx.manager.remove(id);
+  assert.equal(result.ok, true);
+  assert.equal(result.cleanupPending, false);
+  await assert.rejects(() => readFile(join(dir, "index.js")));
+  assert.equal(
+    f.ctx.store.db.prepare("SELECT id FROM projects WHERE id=?").get(id),
+    undefined,
+  );
+  assert.equal(
+    f.ctx.store.db.prepare("SELECT id FROM events WHERE source=?").get(id),
+    undefined,
+  );
+  assert.equal(
+    f.ctx.store.db
+      .prepare("SELECT id FROM configurations WHERE project_id=?")
+      .get(id),
+    undefined,
+  );
+  assert.equal(
+    f.ctx.store.db
+      .prepare("SELECT id FROM releases WHERE project_id=?")
+      .get(id),
+    undefined,
+  );
+  assert.equal(
+    f.ctx.store.db.prepare("SELECT id FROM tunnels WHERE project_id=?").get(id),
+    undefined,
+  );
+  assert.equal(
+    f.ctx.store.db
+      .prepare("SELECT id FROM notifications WHERE source=?")
+      .get(id),
+    undefined,
+  );
+  for (const suffix of ["stdout", "stderr", "dependencies"])
+    await assert.rejects(() =>
+      readFile(join(f.ctx.paths.logs, id + "." + suffix + ".log")),
+    );
+});
+test("deleting a running project stops the application and supervisor before removing files", async (t) => {
+  const f = await fixture(t),
+    { id, dir } = await f.add("delete-running", "setInterval(()=>{},1000)");
+  const started = await f.ctx.manager.action(id, "start");
+  const supervisor = await f.ctx.manager.runtime(id);
+  assert.ok(started.pid && supervisor);
+  await f.ctx.manager.remove(id);
+  assert.equal(await f.ctx.manager.runtime(id), null);
+  assert.throws(() => process.kill(supervisor.pid, 0), { code: "ESRCH" });
+  await assert.rejects(() => readFile(join(dir, "index.js")));
+  assert.equal(
+    f.ctx.store.db.prepare("SELECT id FROM projects WHERE id=?").get(id),
+    undefined,
+  );
+});
+test("failed process stop leaves the project, runtime and files intact", async (t) => {
+  const f = await fixture(t),
+    { id, dir } = await f.add("delete-stop-error", "setInterval(()=>{},1000)");
+  await f.ctx.manager.action(id, "start");
+  const original = f.ctx.manager.call.bind(f.ctx.manager);
+  f.ctx.manager.call = async () => {
+    throw new Error("simulated stop failure");
+  };
+  try {
+    await assert.rejects(f.ctx.manager.remove(id), /projectProcessStopFailed/);
+    assert.ok(await f.ctx.manager.runtime(id));
+    assert.ok((await readFile(join(dir, "index.js"))).length);
+    assert.ok(
+      f.ctx.store.db.prepare("SELECT id FROM projects WHERE id=?").get(id),
+    );
+  } finally {
+    f.ctx.manager.call = original;
+  }
+});
+test("project deletion rejects a path that escapes projects", async (t) => {
+  const f = await fixture(t),
+    { id } = await f.add("delete-path-guard", "setInterval(()=>{},1000)"),
+    outside = join(f.root, "outside.txt");
+  await writeFile(outside, "keep");
+  f.ctx.store.db
+    .prepare("UPDATE projects SET name=? WHERE id=?")
+    .run("../outside.txt", id);
+  await assert.rejects(f.ctx.manager.remove(id), /invalidPath/);
+  assert.equal(await readFile(outside, "utf8"), "keep");
+  assert.ok(
+    f.ctx.store.db.prepare("SELECT id FROM projects WHERE id=?").get(id),
+  );
+});
+test("startup recovery restores an interrupted delete or finishes its cleanup", async (t) => {
+  const f = await fixture(t);
+  const interrupted = await f.add(
+    "delete-recovery-restore",
+    "setInterval(()=>{},1000)",
+  );
+  const restoreStage = join(
+    f.ctx.paths.temp,
+    "project-delete-" + interrupted.id + "-" + randomUUID(),
+  );
+  await rename(interrupted.dir, restoreStage);
+
+  const finished = await f.add(
+    "delete-recovery-finish",
+    "setInterval(()=>{},1000)",
+  );
+  const finishStage = join(
+    f.ctx.paths.temp,
+    "project-delete-" + finished.id + "-" + randomUUID(),
+  );
+  await rename(finished.dir, finishStage);
+  await writeFile(
+    join(f.ctx.paths.logs, finished.id + ".stdout.log"),
+    "old log",
+  );
+  f.ctx.store.db.prepare("DELETE FROM projects WHERE id=?").run(finished.id);
+  f.ctx.store.db.prepare("DELETE FROM events WHERE source=?").run(finished.id);
+
+  await f.ctx.manager.recoverDeletionStages();
+  assert.equal(
+    (await readFile(join(interrupted.dir, "index.js"), "utf8")).length > 0,
+    true,
+  );
+  await assert.rejects(() => readFile(restoreStage));
+  await assert.rejects(() => readFile(finishStage));
+  await assert.rejects(() =>
+    readFile(join(f.ctx.paths.logs, finished.id + ".stdout.log")),
+  );
+});
+test("renaming a stopped project moves its directory and updates stored configuration", async (t) => {
+  const f = await fixture(t),
+    { id, dir } = await f.add("rename-before", "setInterval(()=>{},1000)");
+  const renamed = await f.ctx.manager.rename(id, "rename-after");
+  assert.equal(renamed.name, "rename-after");
+  assert.equal(
+    f.ctx.store.db.prepare("SELECT name FROM projects WHERE id=?").get(id)
+      ?.name,
+    "rename-after",
+  );
+  assert.equal(
+    (
+      await readFile(
+        join(f.ctx.paths.projects, "rename-after", "index.js"),
+        "utf8",
+      )
+    ).length > 0,
+    true,
+  );
+  await assert.rejects(() => readFile(join(dir, "index.js")));
+});
+test("rename rejects running projects, duplicates and unsafe paths", async (t) => {
+  const f = await fixture(t),
+    running = await f.add("rename-running", "setInterval(()=>{},1000)"),
+    existing = await f.add("rename-existing", "setInterval(()=>{},1000)");
+  await f.ctx.manager.action(running.id, "start");
+  await assert.rejects(
+    f.ctx.manager.rename(running.id, "rename-running-new"),
+    /projectMustBeStopped/,
+  );
+  await assert.rejects(
+    f.ctx.manager.rename(existing.id, "rename-running"),
+    /projectExists/,
+  );
+  await assert.rejects(
+    f.ctx.manager.rename(existing.id, "../outside"),
+    /invalidPath/,
+  );
+  assert.ok(
+    f.ctx.store.db
+      .prepare("SELECT id FROM projects WHERE id=?")
+      .get(existing.id),
+  );
 });
 test("ZIP validates CRC and rejects symlinks and traversal", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "panel-zip-"));

@@ -59,6 +59,33 @@ test("file operations stay scoped and protected; saves, copies and deletion work
     headers: f.headers,
   });
   assert.equal(read.json().text, "Hello");
+  await mkdir(join(f.dir, "nested"));
+  await writeFile(join(f.dir, "nested", "hello-world.txt"), "nested");
+  const found = await f.app.inject({
+    url:
+      "/api/files/search?" +
+      new URLSearchParams({ root, path: "", term: "hello" }),
+    headers: f.headers,
+  });
+  assert.equal(found.statusCode, 200);
+  assert.deepEqual(
+    found
+      .json()
+      .results.map((entry: any) => entry.path)
+      .sort(),
+    ["hello.txt", "nested/hello-world.txt"],
+  );
+  assert.equal(
+    (
+      await f.app.inject({
+        url:
+          "/api/files/search?" +
+          new URLSearchParams({ root, path: "../", term: "hello" }),
+        headers: f.headers,
+      })
+    ).statusCode,
+    400,
+  );
   assert.equal((await put("../escape.txt", "bad")).statusCode, 400);
   assert.equal((await put("/absolute", "bad")).statusCode, 400);
   assert.equal(

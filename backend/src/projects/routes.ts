@@ -57,6 +57,7 @@ export async function projectRoutes(
 ) {
   projectTables(store);
   const manager = new ProcessManager(paths, store);
+  await manager.recoverDeletionStages();
   const creating = new Set<string>();
   app.get("/api/templates", async () =>
     Object.entries(templates).map(([id, t]) => ({
@@ -76,6 +77,23 @@ export async function projectRoutes(
   app.get("/api/projects/:id", async (req) => {
     const { id } = idSchema.parse(req.params);
     return { ...project(store, id), runtime: await manager.status(id) };
+  });
+  app.delete("/api/projects/:id", async (req) => {
+    const { id } = idSchema.parse(req.params);
+    const { name } = z
+      .object({ name: z.string().min(1).max(48) })
+      .parse(req.body);
+    const current = project(store, id);
+    if (name !== current.name)
+      throw new AppError("projectNameConfirmation", 400);
+    return manager.remove(id);
+  });
+  app.patch("/api/projects/:id/name", async (req) => {
+    const { id } = idSchema.parse(req.params);
+    const { name } = z
+      .object({ name: projectSchema.shape.name })
+      .parse(req.body);
+    return manager.rename(id, name);
   });
   app.post("/api/projects", { bodyLimit: 24 * 1024 * 1024 }, async (req) => {
     const body = z

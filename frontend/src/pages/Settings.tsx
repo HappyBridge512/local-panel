@@ -1,35 +1,63 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Field, LanguagePicker, Notice } from "../components";
 import { useLocale } from "../context";
+import { useLocation } from "react-router-dom";
+import Integrations, { NgrokSettings } from "./Integrations";
+import { NotificationSettings } from "./Notifications";
+
 export function Settings() {
   const { t, language } = useLocale();
-  const [settings, setSettings] = useState<any>(null),
-    [sessions, setSessions] = useState<any[]>([]),
-    [dependencies, setDependencies] = useState<any>({});
-  const [about, setAbout] = useState<any>(null),
-    [updates, setUpdates] = useState<any>(null);
-  const [error, setError] = useState(""),
-    [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+  const { hash } = useLocation();
+  const [settings, setSettings] = useState<any>(null);
+  const [monitor, setMonitor] = useState<any>(null);
+  const [retention, setRetention] = useState(10);
+  const [retentionValue, setRetentionValue] = useState("10");
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [dependencies, setDependencies] = useState<Record<string, string>>({});
+  const [about, setAbout] = useState<any>(null);
+  const [updates, setUpdates] = useState<any>(null);
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || "dark",
+  );
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedbackSection, setFeedbackSection] = useState("");
+  const ready = Boolean(settings && monitor);
+
   useEffect(() => {
     Promise.all([
       api("/settings"),
+      api("/monitor/settings"),
+      api("/backups/local"),
       api("/auth/sessions"),
       api("/system/dependencies"),
     ])
-      .then(([s, ss, d]) => {
-        setSettings(s);
-        setSessions(ss);
-        setDependencies(d);
+      .then(([saved, monitoring, backups, activeSessions, installed]) => {
+        setSettings(saved);
+        setMonitor(monitoring);
+        setRetention(backups.retention);
+        setRetentionValue(String(backups.retention));
+        setSessions(activeSessions);
+        setDependencies(installed);
       })
       .catch((e) => setError(e.message));
     api("/system/about")
       .then(setAbout)
-      .catch((e) => setError(e.message));
+      .catch(() => {});
   }, []);
-  const act = async (fn: () => Promise<void>) => {
+
+  useEffect(() => {
+    if (!ready || !hash) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(hash.slice(1))?.scrollIntoView(),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [ready, hash]);
+
+  const act = async (section: string, fn: () => Promise<void>) => {
+    setFeedbackSection(section);
     setBusy(true);
     setError("");
     setMessage("");
@@ -41,208 +69,364 @@ export function Settings() {
       setBusy(false);
     }
   };
+
   return (
     <>
       <header className="page-header">
-        <h1>{t("settings")}</h1>
-        <Link className="action-link" to="/settings/telegram">
-          Telegram
-        </Link>
+        <div>
+          <h1>{t("settings")}</h1>
+          <p>{t("settingsHint")}</p>
+        </div>
       </header>
-      <div className="button-row mb-6">
-        {["notifications", "network", "monitoring", "ngrok"].map((name) => (
-          <Link className="shortcut-link" key={name} to={"/" + name}>
-            {t(name)}
-          </Link>
+      {!feedbackSection && <Notice error={error} message={message} />}
+      <nav className="settings-nav" aria-label={t("settingsSections")}>
+        {[
+          "general",
+          "security",
+          "monitoringSettings",
+          "backupSettings",
+          "integrations",
+          "notificationRules",
+          "system",
+        ].map((section) => (
+          <a key={section} href={`#${section}`}>
+            {t(section)}
+          </a>
         ))}
-      </div>
-      <Notice error={error} message={message} />
-      <div className="settings-grid">
-        <section className="panel">
-          <h2>{t("general")}</h2>
-          {settings && (
+      </nav>
+
+      {!settings || !monitor ? (
+        <p className="settings-loading">
+          {t(error ? "unavailable" : "saving")}
+        </p>
+      ) : (
+        <div className="settings-page">
+          <section className="panel settings-section" id="general">
+            <header>
+              <h2>{t("general")}</h2>
+              <p>{t("generalSettingsHint")}</p>
+            </header>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                void act(async () => {
-                  await api("/settings", "PUT", {
+                void act("general", async () => {
+                  const result = await api("/settings", "PUT", {
                     port: Number(settings.port),
                     language,
                     sessionMinutes: Number(settings.sessionMinutes),
                     panelLogLimitMb: Number(settings.panelLogLimitMb),
                   });
-                  setMessage("saved");
+                  setMessage(
+                    result.restartRequired ? "saved" : "settingsSaved",
+                  );
                 });
               }}
             >
-              <Field label="language">
-                <LanguagePicker />
-              </Field>
-              <Field label="theme">
-                <select
-                  defaultValue={localStorage.getItem("theme") || "dark"}
-                  onChange={(e) => {
-                    localStorage.setItem("theme", e.target.value);
-                    document.documentElement.dataset.theme = e.target.value;
-                  }}
-                >
-                  <option value="dark">{t("dark")}</option>
-                  <option value="light">{t("light")}</option>
-                </select>
-              </Field>
-              <Field label="port">
-                <input
-                  type="number"
-                  min={1024}
-                  max={65535}
-                  required
-                  value={settings.port}
-                  onChange={(e) =>
-                    setSettings({ ...settings, port: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="sessionMinutes">
-                <input
-                  type="number"
-                  min={5}
-                  max={1440}
-                  required
-                  value={settings.sessionMinutes}
-                  onChange={(e) =>
-                    setSettings({ ...settings, sessionMinutes: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="projectsDirectory">
-                <code className="path">{settings.projectsDirectory}</code>
-              </Field>
-              <Field label="panelLogLimitMb">
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  required
-                  value={settings.panelLogLimitMb}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      panelLogLimitMb: e.target.value,
-                    })
-                  }
-                />
-              </Field>
+              <div className="settings-fields">
+                <Field label="language">
+                  <LanguagePicker />
+                </Field>
+                <Field label="theme">
+                  <select
+                    value={theme}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setTheme(next);
+                      localStorage.setItem("theme", next);
+                      document.documentElement.dataset.theme = next;
+                    }}
+                  >
+                    <option value="dark">{t("dark")}</option>
+                    <option value="light">{t("light")}</option>
+                  </select>
+                </Field>
+                <Field label="port">
+                  <input
+                    type="number"
+                    min={1024}
+                    max={65535}
+                    required
+                    value={settings.port}
+                    onChange={(e) =>
+                      setSettings({ ...settings, port: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="sessionMinutes">
+                  <input
+                    type="number"
+                    min={5}
+                    max={1440}
+                    required
+                    value={settings.sessionMinutes}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        sessionMinutes: e.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="panelLogLimitMb">
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    value={settings.panelLogLimitMb}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        panelLogLimitMb: e.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="projectsDirectory">
+                  <code className="path settings-readonly">
+                    {settings.projectsDirectory}
+                  </code>
+                </Field>
+              </div>
               <button className="primary" disabled={busy}>
                 {t("save")}
               </button>
             </form>
-          )}
-        </section>
-        <section className="panel">
-          <h2>{t("security")}</h2>
-          <p>{t("credentialsHint")}</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void act(async () => {
-                await api("/auth/credentials", "PUT", Object.fromEntries(f));
-                window.dispatchEvent(new Event("session-expired"));
-              });
-            }}
-          >
-            <Field label="username">
-              <input
-                name="username"
-                autoComplete="username"
-                minLength={3}
-                maxLength={64}
-                required
-              />
-            </Field>
-            <Field label="currentPassword">
-              <input
-                name="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </Field>
-            <Field label="password">
-              <input
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={256}
-                required
-              />
-              <small>{t("passwordHint")}</small>
-            </Field>
-            <button disabled={busy}>{t("changeCredentials")}</button>
-          </form>
-        </section>
-        <section className="panel">
-          <h2>{t("sessions")}</h2>
-          {sessions.map((s) => (
-            <div className="session" key={s.id}>
-              <div>
-                <code>{s.ip}</code>
-                <small>{new Date(s.touched).toLocaleString(language)}</small>
+            {feedbackSection === "general" && (
+              <Notice error={error} message={message} />
+            )}
+          </section>
+
+          <section className="panel settings-section" id="security">
+            <header>
+              <h2>{t("security")}</h2>
+              <p>{t("credentialsHint")}</p>
+            </header>
+            <form
+              className="settings-narrow"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                void act("security", async () => {
+                  await api(
+                    "/auth/credentials",
+                    "PUT",
+                    Object.fromEntries(form),
+                  );
+                  window.dispatchEvent(new Event("session-expired"));
+                });
+              }}
+            >
+              <Field label="username">
+                <input
+                  name="username"
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={64}
+                  required
+                />
+              </Field>
+              <Field label="currentPassword">
+                <input
+                  name="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </Field>
+              <Field label="password">
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  required
+                />
+                <small>{t("passwordHint")}</small>
+              </Field>
+              <button disabled={busy}>{t("changeCredentials")}</button>
+            </form>
+            <details className="settings-details">
+              <summary>
+                {t("sessions")} ({sessions.length})
+              </summary>
+              {sessions.map((session) => (
+                <div className="session" key={session.id}>
+                  <div>
+                    <code>{session.ip}</code>
+                    <small>
+                      {new Date(session.touched).toLocaleString(language)}
+                    </small>
+                  </div>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void act("security", async () => {
+                        await api("/auth/sessions/" + session.id, "DELETE");
+                        setSessions(await api("/auth/sessions"));
+                      })
+                    }
+                  >
+                    {t("revoke")}
+                  </button>
+                </div>
+              ))}
+            </details>
+            {feedbackSection === "security" && (
+              <Notice error={error} message={message} />
+            )}
+          </section>
+
+          <section className="panel settings-section" id="monitoringSettings">
+            <header>
+              <h2>{t("monitoringSettings")}</h2>
+              <p>{t("monitoringSettingsHint")}</p>
+            </header>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act("monitoringSettings", async () => {
+                  await api("/monitor/settings", "PUT", {
+                    monitorSeconds: Number(monitor.monitorSeconds),
+                    historySamples: Number(monitor.historySamples),
+                  });
+                  setMessage("settingsSaved");
+                });
+              }}
+            >
+              <div className="settings-fields">
+                <Field label="monitorSeconds">
+                  <input
+                    type="number"
+                    min={5}
+                    max={300}
+                    value={monitor.monitorSeconds}
+                    onChange={(e) =>
+                      setMonitor({ ...monitor, monitorSeconds: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="historySamples">
+                  <input
+                    type="number"
+                    min={60}
+                    max={10000}
+                    value={monitor.historySamples}
+                    onChange={(e) =>
+                      setMonitor({ ...monitor, historySamples: e.target.value })
+                    }
+                  />
+                </Field>
               </div>
+              <button className="primary" disabled={busy}>
+                {t("save")}
+              </button>
+            </form>
+            {feedbackSection === "monitoringSettings" && (
+              <Notice error={error} message={message} />
+            )}
+          </section>
+
+          <section className="panel settings-section" id="backupSettings">
+            <header>
+              <h2>{t("backupSettings")}</h2>
+              <p>{t("backupSettingsHint")}</p>
+            </header>
+            <form
+              className="settings-inline-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act("backupSettings", async () => {
+                  const result = await api("/backups/local/retention", "PUT", {
+                    retention: Number(retentionValue),
+                  });
+                  setRetention(result.retention);
+                  setRetentionValue(String(result.retention));
+                  setMessage("backupRetentionSaved");
+                });
+              }}
+            >
+              <Field label="localBackupRetention">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  required
+                  value={retentionValue}
+                  onChange={(e) => setRetentionValue(e.target.value)}
+                />
+              </Field>
+              <button disabled={busy || Number(retentionValue) === retention}>
+                {t("save")}
+              </button>
+            </form>
+            {feedbackSection === "backupSettings" && (
+              <Notice error={error} message={message} />
+            )}
+          </section>
+
+          <section className="panel settings-section" id="integrations">
+            <header>
+              <h2>{t("integrations")}</h2>
+              <p>{t("integrationsSettingsHint")}</p>
+            </header>
+            <Integrations telegram embedded />
+            <NgrokSettings />
+          </section>
+
+          <section className="panel settings-section" id="notificationRules">
+            <NotificationSettings />
+          </section>
+
+          <section className="panel settings-section" id="system">
+            <header>
+              <h2>{t("system")}</h2>
+              <p>{t("systemSettingsHint")}</p>
+            </header>
+            <dl className="settings-dependencies">
+              {Object.entries(dependencies).map(([name, version]) => (
+                <div className="dependency" key={name}>
+                  <dt>{name}</dt>
+                  <dd>{String(version || t("unavailable"))}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="settings-update">
+              <p>
+                {t("currentVersion")}:{" "}
+                <code>{about?.version || t("unavailable")}</code>
+              </p>
+              <p>
+                {t(
+                  about?.updateConfigured ? "updateHint" : "noUpdateRepository",
+                )}
+              </p>
               <button
                 disabled={busy}
                 onClick={() =>
-                  void act(async () => {
-                    await api("/auth/sessions/" + s.id, "DELETE");
-                    setSessions(await api("/auth/sessions"));
+                  void act("system", async () => {
+                    const result = await api("/system/updates", "POST");
+                    setUpdates(result);
+                    if (!result.configured) setMessage("noUpdateRepository");
                   })
                 }
               >
-                {t("revoke")}
+                {t("fetchUpdates")}
               </button>
+              {updates?.configured && (
+                <p className="mt-4">
+                  {t("latestVersion")}:{" "}
+                  <code>{updates.latest || t("unavailable")}</code>
+                </p>
+              )}
             </div>
-          ))}
-        </section>
-        <section className="panel">
-          <h2>{t("dependencies")}</h2>
-          <dl>
-            {Object.entries(dependencies).map(([key, value]) => (
-              <div className="dependency" key={key}>
-                <dt>{key}</dt>
-                <dd>{String(value || t("unavailable"))}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <section className="panel">
-          <h2>{t("updates")}</h2>
-          <p>
-            {t("currentVersion")}: <code>{about?.version || "—"}</code>
-          </p>
-          <p>
-            {t(about?.updateConfigured ? "updateHint" : "noUpdateRepository")}
-          </p>
-          <button
-            disabled={busy}
-            onClick={() =>
-              void act(async () => {
-                const result = await api("/system/updates", "POST");
-                setUpdates(result);
-                if (!result.configured) setMessage("noUpdateRepository");
-              })
-            }
-          >
-            {t("fetchUpdates")}
-          </button>
-          {updates?.configured && (
-            <p className="mt-4">
-              {t("latestVersion")}:{" "}
-              <code>{updates.latest || t("unavailable")}</code>
-            </p>
-          )}
-        </section>
-      </div>
+            {feedbackSection === "system" && (
+              <Notice error={error} message={message} />
+            )}
+          </section>
+        </div>
+      )}
     </>
   );
 }

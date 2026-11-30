@@ -186,6 +186,64 @@ export async function fileRoutes(
         }),
     );
   });
+  app.get("/api/files/search", async (req) => {
+    const query = location
+        .extend({ term: z.string().trim().min(1).max(128) })
+        .parse(req.query),
+      root = await fileRoot(query.root, store, paths),
+      start = await fileTarget(root, query.path, paths),
+      results: Array<{
+        name: string;
+        path: string;
+        directory: boolean;
+        size: number;
+      }> = [];
+    let visited = 0,
+      skipped = 0,
+      limited = false;
+    const term = query.term.toLocaleLowerCase();
+    async function visit(directory: string, depth: number) {
+      if (depth > 8 || visited >= 20000 || results.length >= 100) {
+        limited = true;
+        return;
+      }
+      let entries;
+      try {
+        entries = await readdir(directory, { withFileTypes: true });
+      } catch (error) {
+        if (
+          ["EACCES", "EPERM"].includes(
+            (error as NodeJS.ErrnoException).code || "",
+          )
+        ) {
+          skipped++;
+          return;
+        }
+        throw error;
+      }
+      for (const entry of entries) {
+        if (++visited > 20000 || results.length >= 100) {
+          limited = true;
+          break;
+        }
+        if (entry.isSymbolicLink()) continue;
+        const absolute = join(directory, entry.name),
+          path = relative(root, absolute).split(sep).join("/");
+        if (entry.name.toLocaleLowerCase().includes(term)) {
+          const info = await lstat(absolute);
+          results.push({
+            name: entry.name,
+            path,
+            directory: entry.isDirectory(),
+            size: info.size,
+          });
+        }
+        if (entry.isDirectory()) await visit(absolute, depth + 1);
+      }
+    }
+    await visit(start, 0);
+    return { results, limited, skipped };
+  });
   app.get("/api/files/content", async (req, reply) => {
     const query = location
         .extend({ download: z.enum(["true"]).optional() })

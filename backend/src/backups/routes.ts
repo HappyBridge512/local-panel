@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { createReadStream, openAsBlob } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, rename, stat, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { BackupService, selectionSchema } from "./service.ts";
 import type {
@@ -9,12 +11,36 @@ import type {
 } from "../integrations/telegram.ts";
 import { AppError } from "../errors.ts";
 import { cleanupLater } from "../cleanup.ts";
+import { safePath } from "../paths.ts";
 export async function backupRoutes(
   app: FastifyInstance,
   service: BackupService,
   telegram: TelegramService,
 ) {
   const store = service.store;
+  const localArchives = async () => {
+    const records = [];
+    for (const name of await readdir(service.paths.backups)) {
+      const id = name.endsWith(".zip") ? name.slice(0, -4) : "";
+      if (!z.uuid().safeParse(id).success) continue;
+      const path = await safePath(service.paths.backups, name),
+        info = await stat(path);
+      if (info.isFile())
+        records.push({ id, created: info.mtimeMs, size: info.size });
+    }
+    return records.sort((a, b) => b.created - a.created);
+  };
+  const pruneLocalArchives = async () => {
+    const retention = store.get("localBackupRetention", 10),
+      records = await localArchives();
+    let removed = 0;
+    for (const record of records.slice(retention)) {
+      const path = await safePath(service.paths.backups, record.id + ".zip");
+      await unlink(path);
+      removed++;
+    }
+    return removed;
+  };
   store.db.exec(
     "CREATE TABLE IF NOT EXISTS telegram_archives(id INTEGER PRIMARY KEY,message_id INTEGER NOT NULL,file_id TEXT,time INTEGER NOT NULL)",
   );
@@ -153,6 +179,71 @@ export async function backupRoutes(
       'attachment; filename="termux-backup.zip"',
     );
     return reply.type("application/zip").send(stream);
+  });
+  app.get("/api/backups/local", async () => ({
+    retention: store.get("localBackupRetention", 10),
+    archives: await localArchives(),
+  }));
+  app.post("/api/backups/local", async (req) => {
+    const { projectIds } = z
+        .object({ projectIds: z.array(z.uuid()).max(100).optional() })
+        .parse(req.body || {}),
+      archive = await service.create(projectIds),
+      id = randomUUID(),
+      target = join(service.paths.backups, id + ".zip");
+    try {
+      await rename(archive.path, target);
+      await archive.cleanup();
+    } catch (error) {
+      await archive.cleanup();
+      throw error;
+    }
+    const info = await stat(target);
+    const removed = await pruneLocalArchives();
+    store.event("backup", "backupSaved");
+    return {
+      id,
+      created: info.mtimeMs,
+      size: info.size,
+      retention: store.get("localBackupRetention", 10),
+      removed,
+    };
+  });
+  app.put("/api/backups/local/retention", async (req) => {
+    const { retention } = z
+      .object({ retention: z.number().int().min(1).max(100) })
+      .parse(req.body);
+    store.set("localBackupRetention", retention);
+    const removed = await pruneLocalArchives();
+    return { retention, removed };
+  });
+  app.get("/api/backups/local/:id/download", async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params),
+      path = await safePath(service.paths.backups, id + ".zip"),
+      info = await stat(path);
+    if (!info.isFile()) throw new AppError("notFound", 404);
+    reply.header(
+      "Content-Disposition",
+      'attachment; filename="termux-backup-' + id + '.zip"',
+    );
+    return reply.type("application/zip").send(createReadStream(path));
+  });
+  app.post("/api/backups/local/:id/inspect", async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params),
+      path = await safePath(service.paths.backups, id + ".zip"),
+      info = await stat(path);
+    if (!info.isFile()) throw new AppError("notFound", 404);
+    if (info.size > 16 * 1024 * 1024) throw new AppError("archiveTooLarge");
+    return service.inspect(await readFile(path));
+  });
+  app.delete("/api/backups/local/:id", async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params),
+      path = await safePath(service.paths.backups, id + ".zip"),
+      info = await stat(path);
+    if (!info.isFile()) throw new AppError("notFound", 404);
+    await unlink(path);
+    store.event("backup", "backupDeleted");
+    return { ok: true };
   });
   app.post(
     "/api/backups/inspect",

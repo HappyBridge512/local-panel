@@ -110,6 +110,70 @@ export async function databaseRoutes(
     }
     return path;
   }
+  app.get("/api/databases/tables", async (req) => {
+    const body = z
+        .object({ projectId: z.uuid(), path: input.shape.path })
+        .parse(req.query),
+      database = await locate(body.projectId, body.path),
+      db = new DatabaseSync(database, { readOnly: true });
+    try {
+      return db
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        )
+        .all()
+        .map((row) => String(row.name));
+    } finally {
+      db.close();
+    }
+  });
+  app.get("/api/databases/table", async (req) => {
+    const body = z
+        .object({
+          projectId: z.uuid(),
+          path: input.shape.path,
+          table: z.string().min(1).max(255),
+          page: z.coerce.number().int().min(1).max(100000).default(1),
+          pageSize: z.coerce.number().int().min(10).max(100).default(50),
+        })
+        .parse(req.query),
+      database = await locate(body.projectId, body.path),
+      db = new DatabaseSync(database, { readOnly: true });
+    let identifier: string;
+    try {
+      const exists = db
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type='table' AND name=? AND name NOT LIKE 'sqlite_%'",
+        )
+        .get(body.table);
+      if (!exists) throw new AppError("notFound", 404);
+      identifier = '"' + body.table.replaceAll('"', '""') + '"';
+    } finally {
+      db.close();
+    }
+    const offset = (body.page - 1) * body.pageSize,
+      count = await execute(
+        database,
+        "SELECT COUNT(*) AS total FROM " + identifier,
+      ),
+      result = await execute(
+        database,
+        "SELECT * FROM " +
+          identifier +
+          " LIMIT " +
+          body.pageSize +
+          " OFFSET " +
+          offset,
+      ),
+      total = Number(count.rows[0]?.total || 0);
+    return {
+      ...result,
+      total,
+      page: body.page,
+      pageSize: body.pageSize,
+      pages: Math.max(1, Math.ceil(total / body.pageSize)),
+    };
+  });
   app.get("/api/databases", async (req) => {
     const { projectId } = z.object({ projectId: z.uuid() }).parse(req.query),
       p = project(store, projectId),

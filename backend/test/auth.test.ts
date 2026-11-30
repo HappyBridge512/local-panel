@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createApp } from "../src/app.ts";
 import { createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 const origin = { origin: "http://localhost:80" };
 async function fixture(t: any) {
   const root = await mkdtemp(join(tmpdir(), "panel-test-"));
@@ -32,10 +33,10 @@ async function fixture(t: any) {
       headers: origin,
       payload: { username: "admin", password: "a-long-test-password" },
     });
-  return { app, store, setup, login };
+  return { app, store, root, setup, login };
 }
 test("Telegram recovery codes are expiring, single-use and revoke previous sessions", async (t) => {
-  const { app, store, setup, login } = await fixture(t);
+  const { app, store, root, setup, login } = await fixture(t);
   await setup();
   const auth = await login();
   const code = "ab".repeat(32);
@@ -95,6 +96,42 @@ test("project template defaults preserve Python venv and dependency commands", a
     payload: { name: "flask-test", template: "flask", port: null },
   });
   assert.equal(existing.statusCode, 409);
+});
+test("DELETE project requires an exact name and returns notFound for an absent project", async (t) => {
+  const { app, store, root, setup, login } = await fixture(t);
+  await setup();
+  const auth = await login(),
+    id = randomUUID(),
+    name = "confirm-delete",
+    headers = {
+      ...origin,
+      cookie: "panel_session=" + auth.cookies[0].value,
+      "x-csrf-token": auth.json().csrf,
+    };
+  await mkdir(join(root, "projects", name), { recursive: true });
+  await writeFile(
+    join(root, "projects", name, "index.js"),
+    "setInterval(()=>{},1000)",
+  );
+  store.db
+    .prepare("INSERT INTO projects(id,name,config,created) VALUES(?,?,?,?)")
+    .run(id, name, JSON.stringify({ name, type: "node" }), Date.now());
+  const wrong = await app.inject({
+    method: "DELETE",
+    url: "/api/projects/" + id,
+    headers,
+    payload: { name: "another-project" },
+  });
+  assert.equal(wrong.statusCode, 400);
+  assert.equal(wrong.json().error, "projectNameConfirmation");
+  assert.ok(store.db.prepare("SELECT id FROM projects WHERE id=?").get(id));
+  const missing = await app.inject({
+    method: "DELETE",
+    url: "/api/projects/" + randomUUID(),
+    headers,
+    payload: { name },
+  });
+  assert.equal(missing.statusCode, 404);
 });
 test("setup is one-time, login uses a session cookie, CSRF and logout protect API", async (t) => {
   const { app, setup, login } = await fixture(t);

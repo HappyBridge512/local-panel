@@ -15,7 +15,14 @@ export function paths(root = process.env.PANEL_ROOT || codeRoot) {
   root = resolve(root);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   root = realpathSync.native(root);
-  for (const name of ["database", "config", "logs", "projects", "temp"]) {
+  for (const name of [
+    "database",
+    "config",
+    "logs",
+    "projects",
+    "temp",
+    "backups",
+  ]) {
     const dir = join(root, name);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (process.platform !== "win32") chmodSync(dir, 0o700);
@@ -27,6 +34,7 @@ export function paths(root = process.env.PANEL_ROOT || codeRoot) {
     logs: join(root, "logs"),
     projects: join(root, "projects"),
     temp: join(root, "temp"),
+    backups: join(root, "backups"),
   };
 }
 export type Paths = ReturnType<typeof paths>;

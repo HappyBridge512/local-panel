@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { Notice } from "../components";
+import { Notice, bytes } from "../components";
 import { useLocale } from "../context";
 export default function Backups() {
   const { t, language } = useLocale();
@@ -11,20 +11,23 @@ export default function Backups() {
     [configuration, setConfiguration] = useState<string[]>([]),
     [databases, setDatabases] = useState<string[]>([]),
     [settings, setSettings] = useState(false),
-    [archives, setArchives] = useState<any[]>([]);
+    [archives, setArchives] = useState<any[]>([]),
+    [localArchives, setLocalArchives] = useState<any[]>([]);
   const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [telegram, setTelegram] = useState(false);
   const load = async () => {
-    const [p, a, tg] = await Promise.all([
+    const [p, a, tg, local] = await Promise.all([
       api("/projects"),
       api("/backups/telegram"),
       api("/telegram"),
+      api("/backups/local"),
     ]);
     setProjects(p);
     setIds(p.map((p: any) => p.id));
     setArchives(a);
+    setLocalArchives(local.archives);
     setTelegram(tg.configured);
   };
   useEffect(() => {
@@ -46,6 +49,14 @@ export default function Backups() {
     values.includes(value)
       ? values.filter((v) => v !== value)
       : [...values, value];
+  const inspectLocal = async (id: string) => {
+    if (preview) await api("/backups/" + preview.token, "DELETE");
+    setPreview(await api("/backups/local/" + id + "/inspect", "POST"));
+    setCode([]);
+    setConfiguration([]);
+    setDatabases([]);
+    setSettings(false);
+  };
   return (
     <>
       <header className="page-header">
@@ -105,6 +116,18 @@ export default function Backups() {
             {t("downloadBackup")}
           </button>
           <button
+            disabled={busy || !ids.length}
+            onClick={() =>
+              void act(async () => {
+                await api("/backups/local", "POST", { projectIds: ids });
+                await load();
+                setMessage("backupSaved");
+              })
+            }
+          >
+            {t("saveLocalBackup")}
+          </button>
+          <button
             disabled={busy || !telegram}
             onClick={() => {
               if (window.confirm(t("backupSecretsWarning")))
@@ -118,6 +141,51 @@ export default function Backups() {
             {t("sendTelegramBackup")}
           </button>
         </div>
+      </section>
+      <section className="panel mt-6 local-backups">
+        <div className="section-head">
+          <h2>{t("localBackups")}</h2>
+          <span className="muted">{localArchives.length}</span>
+        </div>
+        {!localArchives.length && <p>{t("noLocalBackups")}</p>}
+        {localArchives.map((archive) => (
+          <div className="session" key={archive.id}>
+            <div>
+              <strong>
+                {new Date(archive.created).toLocaleString(language)}
+              </strong>
+              <small>{bytes(archive.size)}</small>
+            </div>
+            <div className="button-row">
+              <button
+                disabled={busy}
+                onClick={() => void act(() => inspectLocal(archive.id))}
+              >
+                {t("restore")}
+              </button>
+              <a
+                className="text-link"
+                href={"/api/backups/local/" + archive.id + "/download"}
+              >
+                {t("download")}
+              </a>
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(t("deleteConfirm")))
+                    void act(async () => {
+                      await api("/backups/local/" + archive.id, "DELETE");
+                      await load();
+                      setMessage("backupDeleted");
+                    });
+                }}
+              >
+                {t("delete")}
+              </button>
+            </div>
+          </div>
+        ))}
       </section>
       <section className="panel mt-6">
         <h2>{t("restore")}</h2>

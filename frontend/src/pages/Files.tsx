@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorView, basicSetup } from "codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -64,8 +64,10 @@ function Editor({
           },
           ".cm-content": { fontFamily: "Consolas, monospace" },
           ".cm-scroller": { minHeight: "300px", maxHeight: "60vh" },
-          ".cm-activeLine": { backgroundColor: "#7bdcba08" },
-          ".cm-activeLineGutter": { backgroundColor: "#7bdcba10" },
+          ".cm-activeLine": { backgroundColor: "rgba(var(--accent-rgb), .04)" },
+          ".cm-activeLineGutter": {
+            backgroundColor: "rgba(var(--accent-rgb), .08)",
+          },
         }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) change.current(update.state.doc.toString());
@@ -87,23 +89,30 @@ function Editor({
   }, [text]);
   return <div className="code-editor" ref={host} />;
 }
-export default function Files({ projectId }: { projectId?: string }) {
+export default function Files({ projectId }: { projectId: string }) {
   const { t, language } = useLocale();
-  const [root, setRoot] = useState(projectId ? "project:" + projectId : "home"),
-    [path, setPath] = useState(""),
+  const root = "project:" + projectId;
+  const [path, setPath] = useState(""),
     [entries, setEntries] = useState<any[]>([]);
-  const [roots, setRoots] = useState<any[]>([]),
-    [error, setError] = useState(""),
+  const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [file, setFile] = useState<{ name: string; text: string } | null>(null),
-    [dirty, setDirty] = useState(false);
+    [dirty, setDirty] = useState(false),
+    [searchTerm, setSearchTerm] = useState(""),
+    [searchResults, setSearchResults] = useState<any[]>([]),
+    [searchLimited, setSearchLimited] = useState(false),
+    [searchDone, setSearchDone] = useState(false),
+    [selected, setSelected] = useState<string[]>([]);
   const query = (name = path) =>
     new URLSearchParams({ root, path: name }).toString();
   const [image, setImage] = useState("");
   const load = async () => setEntries(await api("/files?" + query()));
   useEffect(() => {
     setImage("");
+    setSearchResults([]);
+    setSearchDone(false);
+    setSelected([]);
     load().catch((e) => setError(e.message));
   }, [root, path]);
   useEffect(() => {
@@ -115,12 +124,6 @@ export default function Files({ projectId }: { projectId?: string }) {
     window.addEventListener("beforeunload", prevent);
     return () => window.removeEventListener("beforeunload", prevent);
   }, [dirty]);
-  useEffect(() => {
-    if (!projectId)
-      api("/files/roots")
-        .then(setRoots)
-        .catch((e) => setError(e.message));
-  }, [projectId]);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -135,34 +138,58 @@ export default function Files({ projectId }: { projectId?: string }) {
   };
   const leave = () => !dirty || window.confirm(t("discardChanges"));
   const full = (name: string) => [path, name].filter(Boolean).join("/");
+  const toggleSelected = (name: string) =>
+    setSelected((current) =>
+      current.includes(name)
+        ? current.filter((entry) => entry !== name)
+        : [...current, name],
+    );
+  const deleteSelected = () => {
+    if (!selected.length || !window.confirm(t("deleteSelectedConfirm"))) return;
+    void act(async () => {
+      const failures: string[] = [];
+      for (const name of selected) {
+        try {
+          await api("/files/action", "POST", {
+            root,
+            path: name,
+            action: "delete",
+            confirm: true,
+          });
+        } catch {
+          failures.push(name);
+        }
+      }
+      await load();
+      setSelected(failures);
+      if (failures.length) setError("bulkDeletePartial");
+      else setMessage("bulkDeleteComplete");
+    });
+  };
+  const search = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!searchTerm.trim()) {
+      setSearchResults([]);
+      setSearchDone(false);
+      return;
+    }
+    await act(async () => {
+      const result = await api(
+        "/files/search?" +
+          new URLSearchParams({ root, path, term: searchTerm.trim() }),
+      );
+      setSearchResults(result.results);
+      setSearchLimited(result.limited || result.skipped > 0);
+      setSearchDone(true);
+    });
+  };
   return (
     <>
       <header className="page-header">
         <div>
-          <h1>{t("files")}</h1>
+          <h2>{t("files")}</h2>
           <p>{t("filesHint")}</p>
         </div>
-        {!projectId && (
-          <select
-            className="compact-select"
-            value={root}
-            onChange={(e) => {
-              if (leave()) {
-                setRoot(e.target.value);
-                setPath("");
-                setFile(null);
-                setDirty(false);
-              }
-            }}
-          >
-            {roots.map((r) => (
-              <option key={r.id} value={r.id}>
-                {t(r.label)}
-                {!r.available ? " · " + t("unavailable") : ""}
-              </option>
-            ))}
-          </select>
-        )}
       </header>
       <Notice error={error} message={message} />
       <section className="panel">
@@ -184,6 +211,64 @@ export default function Files({ projectId }: { projectId?: string }) {
             {t("refresh")}
           </button>
         </div>
+        <form className="file-search" onSubmit={(event) => void search(event)}>
+          <input
+            aria-label={t("searchFiles")}
+            placeholder={t("searchFiles")}
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+          <button type="submit" disabled={busy || !searchTerm.trim()}>
+            {t("search")}
+          </button>
+          {searchDone && (
+            <button type="button" onClick={() => setSearchDone(false)}>
+              {t("clear")}
+            </button>
+          )}
+        </form>
+        {searchDone && (
+          <div className="file-search-results" aria-label={t("searchFiles")}>
+            {searchResults.map((item) => (
+              <button
+                type="button"
+                key={item.path}
+                onClick={() => {
+                  if (!leave()) return;
+                  void act(async () => {
+                    if (item.directory) {
+                      setPath(item.path);
+                      setFile(null);
+                      setDirty(false);
+                    } else if (/\.(png|jpe?g|gif|webp)$/i.test(item.name)) {
+                      setPath(item.path.split("/").slice(0, -1).join("/"));
+                      setFile(null);
+                      setImage(item.path);
+                      setDirty(false);
+                    } else {
+                      const result = await api(
+                        "/files/content?" + query(item.path),
+                      );
+                      setPath(item.path.split("/").slice(0, -1).join("/"));
+                      setFile({ name: item.path, text: result.text });
+                      setDirty(false);
+                    }
+                    setSearchResults([]);
+                    setSearchDone(false);
+                  });
+                }}
+              >
+                <span>{item.directory ? "▰" : "▤"}</span>
+                <span>{item.path}</span>
+                <small>
+                  {item.directory ? t("directory") : bytes(item.size)}
+                </small>
+              </button>
+            ))}
+            {!searchResults.length && <p>{t("noSearchResults")}</p>}
+            {searchLimited && <p>{t("searchLimited")}</p>}
+          </div>
+        )}
         <div className="button-row mb-4">
           {["newFile", "newDirectory"].map((action) => (
             <button
@@ -243,10 +328,29 @@ export default function Files({ projectId }: { projectId?: string }) {
               }}
             />
           </label>
+          {selected.length > 0 && (
+            <button
+              className="danger bulk-delete"
+              disabled={busy}
+              onClick={deleteSelected}
+            >
+              {t("deleteSelected")} ({selected.length})
+            </button>
+          )}
         </div>
         <div className="file-list">
           {entries.map((e) => (
             <div className="file-row" key={e.name}>
+              {!e.symlink && !e.directory && (
+                <label className="file-selection">
+                  <input
+                    type="checkbox"
+                    aria-label={t("selectFile") + " " + e.name}
+                    checked={selected.includes(full(e.name))}
+                    onChange={() => toggleSelected(full(e.name))}
+                  />
+                </label>
+              )}
               <button
                 className="file-name"
                 disabled={e.symlink || busy}

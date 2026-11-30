@@ -17,6 +17,9 @@ import { projectSchema } from "../src/projects/model.ts";
 import { beginJournal, recordChange } from "../src/backups/recovery.ts";
 import { rename } from "node:fs/promises";
 import { readdir } from "node:fs/promises";
+import { request } from "node:http";
+import { PassThrough } from "node:stream";
+import { maintenance } from "../src/maintenance.ts";
 async function fixture(t: any) {
   const root = await mkdtemp(join(tmpdir(), "panel-backup-")),
     ctx = await createApp(root),
@@ -37,6 +40,145 @@ async function fixture(t: any) {
     .run(id, "test", JSON.stringify(p), Date.now());
   return { ...ctx, id, dir };
 }
+test(
+  "disconnected HTTP responses release restore reservations only after handler completion",
+  { timeout: 8000 },
+  async (t) => {
+    const f = await fixture(t);
+    const entered = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const responseClosed = Promise.withResolvers<void>();
+    const responseReady = Promise.withResolvers<void>();
+    const streamClosed = Promise.withResolvers<void>();
+    const target = join(f.dir, "index.js");
+    let requestAborted = true;
+    f.app.post("/api/qa-delayed", async (req, reply) => {
+      reply.raw.once("close", () => {
+        requestAborted = req.raw.aborted;
+        responseClosed.resolve();
+      });
+      entered.resolve();
+      await resume.promise;
+      await writeFile(target, "handler completed");
+      return { ok: true };
+    });
+    f.app.get("/api/qa-stream", async (_req, reply) => {
+      const stream = new PassThrough();
+      reply.raw.once("close", () => {
+        stream.destroy();
+        streamClosed.resolve();
+      });
+      stream.write("first chunk");
+      return reply.type("text/plain").send(stream);
+    });
+    f.app.addHook("onSend", async (req, _reply, payload) => {
+      if (req.url === "/api/qa-delayed") responseReady.resolve();
+      return payload;
+    });
+    const origin = { origin: "http://localhost:80" };
+    const credentials = {
+      username: "admin",
+      password: "a-long-backup-test-password",
+    };
+    assert.equal(
+      (
+        await f.app.inject({
+          method: "POST",
+          url: "/api/setup",
+          headers: origin,
+          payload: credentials,
+        })
+      ).statusCode,
+      200,
+    );
+    const login = await f.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: origin,
+      payload: credentials,
+    });
+    const headers = {
+      ...origin,
+      cookie: "panel_session=" + login.cookies[0].value,
+      "x-csrf-token": login.json().csrf,
+    };
+    await writeFile(target, "snapshot");
+    const archive = await f.backups.create([f.id]);
+    const preview = await f.backups.inspect(await readFile(archive.path));
+    await archive.cleanup();
+    await f.app.listen({ host: "127.0.0.1", port: 0 });
+    const address = f.app.server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = "http://127.0.0.1:" + address.port;
+    const client = request(base + "/api/qa-delayed", {
+      method: "POST",
+      headers: { ...headers, origin: base, "content-type": "application/json" },
+    });
+    client.on("error", () => {}); // Deliberate disconnect before headers arrive.
+    client.end("{}");
+    await entered.promise;
+    client.destroy();
+    await responseClosed.promise;
+    assert.equal(
+      requestAborted,
+      false,
+      "A consumed body is not a request-body abort",
+    );
+    assert.equal(
+      maintenance.requests,
+      1,
+      "Disconnected handler still owns its reservation while writing",
+    );
+    resume.resolve();
+    await responseReady.promise;
+    assert.equal(
+      maintenance.requests,
+      0,
+      "Finished handler must not leave a phantom request",
+    );
+    assert.equal(await readFile(target, "utf8"), "handler completed");
+    const restored = await f.app.inject({
+      method: "POST",
+      url: "/api/backups/restore",
+      headers,
+      payload: {
+        token: preview.token,
+        code: [f.id],
+        configuration: [],
+        databases: [],
+        settings: false,
+        confirm: true,
+      },
+    });
+    assert.equal(restored.statusCode, 200, restored.body);
+    assert.equal(await readFile(target, "utf8"), "snapshot");
+
+    // Also cover disconnects after onSend, while a response is still streaming.
+    const streamed = request(
+      base + "/api/qa-stream",
+      { headers },
+      (response) => {
+        response.once("data", () => streamed.destroy());
+        response.on("error", () => {});
+      },
+    );
+    streamed.on("error", () => {});
+    streamed.end();
+    await streamClosed.promise;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(maintenance.requests, 0);
+    assert.equal(
+      (await f.app.inject({ url: "/api/auth/me", headers })).statusCode,
+      200,
+    );
+    assert.equal(
+      maintenance.requests,
+      0,
+      "Normal finish/close must not release twice",
+    );
+  },
+);
+
 test("persisted restore journal recovers files and metadata after interruption", async (t) => {
   const f = await fixture(t),
     target = join(f.dir, "index.js");
@@ -114,6 +256,97 @@ test("standalone SQLite restore and failed Telegram transfer preserve data and r
   assert.deepEqual(
     (await readdir(f.paths.temp)).filter((name) => name.startsWith("backup-")),
     [],
+  );
+});
+test("local backup catalogue creates, inspects, downloads, retains and deletes archives", async (t) => {
+  const f = await fixture(t);
+  await writeFile(join(f.dir, "index.js"), "console.log('saved')");
+  const origin = { origin: "http://localhost:80" };
+  await f.app.inject({
+    method: "POST",
+    url: "/api/setup",
+    headers: origin,
+    payload: {
+      username: "admin",
+      password: "a-long-backup-test-password",
+      port: 9000,
+      language: "en",
+    },
+  });
+  const login = await f.app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    headers: origin,
+    payload: {
+      username: "admin",
+      password: "a-long-backup-test-password",
+    },
+  });
+  const headers = {
+    ...origin,
+    cookie: "panel_session=" + login.cookies[0].value,
+    "x-csrf-token": login.json().csrf,
+  };
+  const create = () =>
+    f.app.inject({
+      method: "POST",
+      url: "/api/backups/local",
+      headers,
+      payload: { projectIds: [f.id] },
+    });
+  const first = await create();
+  assert.equal(first.statusCode, 200, first.body);
+  const firstArchive = first.json();
+  assert.ok(firstArchive.size > 0);
+  assert.equal(
+    (await stat(join(f.paths.backups, firstArchive.id + ".zip"))).isFile(),
+    true,
+  );
+  const inspected = await f.app.inject({
+    method: "POST",
+    url: "/api/backups/local/" + firstArchive.id + "/inspect",
+    headers,
+  });
+  assert.equal(inspected.statusCode, 200, inspected.body);
+  assert.equal(inspected.json().projects[0].name, "test");
+  const download = await f.app.inject({
+    url: "/api/backups/local/" + firstArchive.id + "/download",
+    headers,
+  });
+  assert.equal(download.statusCode, 200);
+  assert.match(download.headers["content-type"], /application\/zip/);
+  const retention = await f.app.inject({
+    method: "PUT",
+    url: "/api/backups/local/retention",
+    headers,
+    payload: { retention: 1 },
+  });
+  assert.equal(retention.statusCode, 200, retention.body);
+  const second = await create();
+  assert.equal(second.statusCode, 200, second.body);
+  assert.notEqual(second.json().id, firstArchive.id);
+  assert.equal(
+    (await f.app.inject({ url: "/api/backups/local", headers })).json().archives
+      .length,
+    1,
+  );
+  assert.equal(
+    await stat(join(f.paths.backups, firstArchive.id + ".zip")).then(
+      () => true,
+      () => false,
+    ),
+    false,
+  );
+  const removed = await f.app.inject({
+    method: "DELETE",
+    url: "/api/backups/local/" + second.json().id,
+    headers,
+  });
+  assert.equal(removed.statusCode, 200);
+  assert.equal(
+    (await f.app.inject({ url: "/api/backups/local", headers })).json().archives
+      .length,
+    0,
   );
 });
 test("selective restore separates code, environment and SQLite; transferred ZIP is removed", async (t) => {

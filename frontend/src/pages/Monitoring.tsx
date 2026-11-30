@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { bytes, Field, Notice } from "../components";
+import { bytes, Notice } from "../components";
 import { useLocale } from "../context";
 export function Sparkline({
   values,
@@ -58,7 +58,6 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
     [history, setHistory] = useState<any[]>([]),
     [net, setNet] = useState<any>(null),
     [projects, setProjects] = useState<any[]>([]),
-    [settings, setSettings] = useState<any>(null),
     [wake, setWake] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -85,9 +84,6 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
         });
     };
     refresh();
-    api("/monitor/settings")
-      .then(setSettings)
-      .catch((e) => setError(e.message));
     const timer = setInterval(refresh, 10000);
     return () => {
       active = false;
@@ -266,56 +262,6 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
               </div>
             </section>
           </div>
-          {settings && (
-            <section className="panel mt-6">
-              <h2>{t("monitoring")}</h2>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void act(async () => {
-                    await api("/monitor/settings", "PUT", {
-                      monitorSeconds: Number(settings.monitorSeconds),
-                      historySamples: Number(settings.historySamples),
-                    });
-                  });
-                }}
-              >
-                <div className="form-grid">
-                  <Field label="monitorSeconds">
-                    <input
-                      type="number"
-                      min={5}
-                      max={300}
-                      value={settings.monitorSeconds}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          monitorSeconds: e.target.value,
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="historySamples">
-                    <input
-                      type="number"
-                      min={60}
-                      max={10000}
-                      value={settings.historySamples}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          historySamples: e.target.value,
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-                <button className="primary" disabled={busy}>
-                  {t("save")}
-                </button>
-              </form>
-            </section>
-          )}
         </>
       )}
     </>

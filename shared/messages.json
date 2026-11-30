@@ -1,4 +1,192 @@
 {
+  "localBackupRetention": [
+    "Зберігати останні N локальних архівів",
+    "Keep the last N local archives",
+    "Die letzten N lokalen Archive behalten"
+  ],
+  "settingsHint": [
+    "Параметри сервера та облікового запису зібрані за призначенням.",
+    "Server and account settings are grouped by purpose.",
+    "Server- und Kontoeinstellungen sind nach Zweck gruppiert."
+  ],
+  "settingsSections": [
+    "Розділи налаштувань",
+    "Settings sections",
+    "Einstellungsbereiche"
+  ],
+  "generalSettingsHint": [
+    "Мова, тема та базові параметри панелі.",
+    "Language, theme and basic panel preferences.",
+    "Sprache, Design und grundlegende Panel-Einstellungen."
+  ],
+  "monitoringSettings": [
+    "Збір показників",
+    "Metrics collection",
+    "Messwerterfassung"
+  ],
+  "monitoringSettingsHint": [
+    "Інтервал оновлення та обсяг історії системних графіків.",
+    "Sampling interval and history size for system charts.",
+    "Messintervall und Umfang des Verlaufs für Systemdiagramme."
+  ],
+  "backupSettings": [
+    "Зберігання резервних копій",
+    "Backup retention",
+    "Aufbewahrung von Sicherungen"
+  ],
+  "backupSettingsHint": [
+    "Кількість останніх локальних архівів, які залишати на пристрої.",
+    "Number of recent local archives to keep on this device.",
+    "Anzahl der letzten lokalen Archive, die auf diesem Gerät bleiben."
+  ],
+  "integrations": ["Інтеграції", "Integrations", "Integrationen"],
+  "integrationsSettingsHint": [
+    "Доступ Telegram-бота та облікові дані агента ngrok.",
+    "Telegram bot access and ngrok agent credentials.",
+    "Telegram-Bot-Zugriff und Zugangsdaten des ngrok-Agenten."
+  ],
+  "systemSettingsHint": [
+    "Версія панелі, доступні інструменти та оновлення.",
+    "Panel version, available tools and updates.",
+    "Panel-Version, verfügbare Werkzeuge und Updates."
+  ],
+  "deleteSelectedConfirm": [
+    "Видалити вибрані файли? Дію неможливо скасувати.",
+    "Delete the selected files? This cannot be undone.",
+    "Ausgewählte Dateien löschen? Dieser Schritt kann nicht rückgängig gemacht werden."
+  ],
+  "deleteSelected": [
+    "Видалити вибрані",
+    "Delete selected",
+    "Ausgewählte löschen"
+  ],
+  "bulkDeletePartial": [
+    "Не вдалося видалити деякі файли. Невдалі елементи залишено вибраними.",
+    "Some files could not be deleted. Failed items remain selected.",
+    "Einige Dateien konnten nicht gelöscht werden. Fehlgeschlagene Elemente bleiben ausgewählt."
+  ],
+  "bulkDeleteComplete": [
+    "Вибрані файли видалено.",
+    "Selected files deleted.",
+    "Ausgewählte Dateien gelöscht."
+  ],
+  "selectFile": ["Вибрати файл", "Select file", "Datei auswählen"],
+  "tableBrowser": ["Перегляд таблиці", "Table browser", "Tabellenbrowser"],
+  "page": ["Сторінка", "Page", "Seite"],
+  "pageSize": ["Рядків на сторінці", "Rows per page", "Zeilen pro Seite"],
+  "previous": ["Попередня", "Previous", "Zurück"],
+  "of": ["із", "of", "von"],
+  "rowsCount": ["рядків", "rows", "Zeilen"],
+  "noTables": [
+    "У базі немає таблиць.",
+    "This database has no tables.",
+    "Diese Datenbank enthält keine Tabellen."
+  ],
+  "next": ["Далі", "Next", "Weiter"],
+  "back": ["Назад", "Back", "Zurück"],
+  "chooseSource": [
+    "Оберіть джерело та шаблон",
+    "Choose source and template",
+    "Quelle und Vorlage wählen"
+  ],
+  "projectDetails": ["Дані проєкту", "Project details", "Projektdetails"],
+  "localBackups": [
+    "Резервні копії на пристрої",
+    "Backups on this device",
+    "Sicherungen auf diesem Gerät"
+  ],
+  "saveLocalBackup": [
+    "Зберегти на пристрої",
+    "Save on this device",
+    "Auf diesem Gerät speichern"
+  ],
+  "backupSaved": [
+    "Резервну копію збережено на пристрої.",
+    "Backup saved on this device.",
+    "Sicherung auf diesem Gerät gespeichert."
+  ],
+  "backupDeleted": [
+    "Резервну копію видалено.",
+    "Backup deleted.",
+    "Sicherung gelöscht."
+  ],
+  "noLocalBackups": [
+    "На пристрої ще немає резервних копій.",
+    "There are no backups on this device yet.",
+    "Auf diesem Gerät gibt es noch keine Sicherungen."
+  ],
+  "backupRetentionSaved": [
+    "Зберігання резервних копій оновлено.",
+    "Backup retention updated.",
+    "Aufbewahrung der Sicherungen aktualisiert."
+  ],
+  "infrastructure": ["Інфраструктура", "Infrastructure", "Infrastruktur"],
+  "renameProject": [
+    "Перейменувати проєкт",
+    "Rename project",
+    "Projekt umbenennen"
+  ],
+  "projectRenamed": [
+    "Проєкт перейменовано.",
+    "Project renamed.",
+    "Projekt umbenannt."
+  ],
+  "projectMustBeStopped": [
+    "Щоб перейменувати проєкт, спочатку зупиніть його.",
+    "Stop the project before renaming it.",
+    "Stoppen Sie das Projekt, bevor Sie es umbenennen."
+  ],
+  "searchFiles": ["Пошук файлів", "Search files", "Dateien suchen"],
+  "search": ["Знайти", "Search", "Suchen"],
+  "clear": ["Очистити", "Clear", "Leeren"],
+  "directory": ["Папка", "Folder", "Ordner"],
+  "noSearchResults": [
+    "Нічого не знайдено.",
+    "No files found.",
+    "Keine Dateien gefunden."
+  ],
+  "searchLimited": [
+    "Пошук обмежено: деякі папки пропущено або досягнуто ліміту результатів.",
+    "Search was limited: some folders were skipped or the result limit was reached.",
+    "Die Suche wurde begrenzt: Ordner wurden übersprungen oder das Ergebnislimit wurde erreicht."
+  ],
+  "deleteProject": ["Видалити проєкт", "Delete project", "Projekt löschen"],
+  "typeProjectName": [
+    "Введіть назву проєкту",
+    "Type the project name",
+    "Projektnamen eingeben"
+  ],
+  "deleteProjectWarning": [
+    "Проєкт буде зупинено. Його файли, налаштування та історія подій будуть видалені без можливості відновлення.",
+    "The project will be stopped. Its files, settings, and event history will be permanently deleted.",
+    "Das Projekt wird gestoppt. Dateien, Einstellungen und Ereignisverlauf werden dauerhaft gelöscht."
+  ],
+  "deleting": ["Видалення…", "Deleting…", "Wird gelöscht…"],
+  "projectDeleted": [
+    "Проєкт видалено.",
+    "Project deleted.",
+    "Projekt gelöscht."
+  ],
+  "projectCleanupPending": [
+    "Проєкт видалено, але частину тимчасових файлів не вдалося очистити. Перевірте доступ до диска.",
+    "The project was deleted, but some temporary files could not be cleaned up. Check disk permissions.",
+    "Das Projekt wurde gelöscht, einige temporäre Dateien konnten jedoch nicht entfernt werden. Prüfen Sie die Zugriffsrechte."
+  ],
+  "projectNameConfirmation": [
+    "Назва не збігається. Перевірте введення та спробуйте ще раз.",
+    "The name does not match. Check it and try again.",
+    "Der Name stimmt nicht überein. Bitte prüfen Sie die Eingabe."
+  ],
+  "projectProcessStopFailed": [
+    "Не вдалося підтвердити зупинку процесу. Проєкт і його файли залишилися без змін.",
+    "Could not verify that the process stopped. The project and its files were left unchanged.",
+    "Das Beenden des Prozesses konnte nicht bestätigt werden. Projekt und Dateien blieben unverändert."
+  ],
+  "projectProcessNotStopped": [
+    "Процес проєкту ще працює. Видалення скасовано.",
+    "The project process is still running. Deletion was cancelled.",
+    "Der Projektprozess läuft noch. Das Löschen wurde abgebrochen."
+  ],
   "workspace": ["РОБОЧИЙ ПРОСТІР", "WORKSPACE", "ARBEITSBEREICH"],
   "notifications": ["Сповіщення", "Notifications", "Benachrichtigungen"],
   "notificationRules": [
@@ -238,7 +426,7 @@
   "publicUrl": [
     "Публічна URL-адреса (необов’язково)",
     "Public URL (optional)",
-    "Öffentliche URL (optional)"
+    "Г–ffentliche URL (optional)"
   ],
   "publishPanelConfirm": [
     "Я явно дозволяю публікацію адміністративного порту панелі в інтернет.",
@@ -330,7 +518,7 @@
   ],
   "recoveryHint": [
     "У боті відкрийте Налаштування → Відновити пароль та підтвердьте дію. Код діє 5 хвилин.",
-    "In the bot, open Settings → Recover password and confirm. The code is valid for 5 minutes.",
+    "In the bot, open Settings в†’ Recover password and confirm. The code is valid for 5 minutes.",
     "Im Bot Einstellungen → Passwort wiederherstellen öffnen und bestätigen. Code gilt 5 Minuten."
   ],
   "copyFailed": [
@@ -467,7 +655,7 @@
   "checkoutConfirm": [
     "Застосувати вибрану версію коду? Проєкт має бути зупинений. Бази даних і .env не відновлюються.",
     "Apply the selected code version? The project must be stopped. Databases and .env are not restored.",
-    "Gewählte Codeversion anwenden? Projekt muss gestoppt sein. Datenbanken und .env werden nicht wiederhergestellt."
+    "GewР“В¤hlte Codeversion anwenden? Projekt muss gestoppt sein. Datenbanken und .env werden nicht wiederhergestellt."
   ],
   "applyVersion": ["Застосувати версію", "Apply version", "Version anwenden"],
   "select": ["Вибрати", "Select", "Auswählen"],
@@ -481,7 +669,7 @@
   "gitDirty": [
     "Є незбережені у Git зміни. Закомітьте або збережіть їх перед оновленням.",
     "Git has uncommitted changes. Commit or save them before updating.",
-    "Nicht eingecheckte Git-Änderungen vorhanden. Vor Aktualisierung sichern oder committen."
+    "Nicht eingecheckte Git-Г„nderungen vorhanden. Vor Aktualisierung sichern oder committen."
   ],
   "trackedData": [
     "Git відстежує .env або бази даних. Приберіть їх з індексу перед оновленням коду.",
@@ -583,12 +771,12 @@
   "deleteConfirm": [
     "Безповоротно видалити?",
     "Permanently delete?",
-    "Endgültig löschen?"
+    "EndgР“Сltig lР“В¶schen?"
   ],
   "discardChanges": [
     "Відкинути незбережені зміни?",
     "Discard unsaved changes?",
-    "Ungespeicherte Änderungen verwerfen?"
+    "Ungespeicherte Г„nderungen verwerfen?"
   ],
   "fileSaved": ["Файл збережено", "File saved", "Datei gespeichert"],
   "fileChanged": [
@@ -705,7 +893,7 @@
   "start": ["Запустити", "Start", "Starten"],
   "stop": ["Зупинити", "Stop", "Stoppen"],
   "restart": ["Перезапустити", "Restart", "Neu starten"],
-  "openProject": ["Відкрити", "Open", "Öffnen"],
+  "openProject": ["Відкрити", "Open", "Г–ffnen"],
   "overview": ["Огляд", "Overview", "Übersicht"],
   "console": ["Консоль", "Console", "Konsole"],
   "configuration": ["Конфігурація", "Configuration", "Konfiguration"],

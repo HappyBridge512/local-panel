@@ -1,10 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+} from "react-router-dom";
 import { api, setCsrf } from "./api";
 import { Locale } from "./context";
 import { translate, type Language } from "./i18n";
-import { LanguagePicker, Notice } from "./components";
+import { Notice } from "./components";
 import { Auth } from "./pages/Auth";
 import { Dashboard } from "./pages/Overview";
 import { Settings } from "./pages/Settings";
@@ -13,7 +19,6 @@ import { Project } from "./pages/Project";
 import "./style.css";
 import { Icon } from "./Icon";
 import { version } from "../../package.json";
-const Files = lazy(() => import("./pages/Files"));
 const Terminal = lazy(() => import("./pages/Terminal"));
 const Databases = lazy(() => import("./pages/Databases"));
 const Monitoring = lazy(() => import("./pages/Monitoring"));
@@ -99,30 +104,32 @@ function App() {
                   termux<small>HOSTING PANEL</small>
                 </div>
               </a>
-              <span className="nav-label">{t("workspace")}</span>
               <nav>
                 {[
-                  "dashboard",
-                  "projects",
-                  "terminal",
-                  "files",
-                  "databases",
-                  "backups",
-                  "monitoring",
-                  "network",
-                  "ngrok",
-                  "notifications",
-                  "settings",
-                ].map((name) => (
-                  <NavLink
-                    key={name}
-                    to={name === "dashboard" ? "/" : "/" + name}
-                    end={name === "dashboard"}
-                    onClick={() => setMenu(false)}
-                  >
-                    <Icon name={name} />
-                    {t(name)}
-                  </NavLink>
+                  [
+                    "workspace",
+                    ["dashboard", "projects", "databases", "terminal"],
+                  ],
+                  [
+                    "infrastructure",
+                    ["backups", "monitoring", "network", "ngrok"],
+                  ],
+                  ["system", ["notifications", "settings"]],
+                ].map(([section, names]) => (
+                  <div className="nav-group" key={section as string}>
+                    <span className="nav-label">{t(section as string)}</span>
+                    {(names as string[]).map((name) => (
+                      <NavLink
+                        key={name}
+                        to={name === "dashboard" ? "/" : "/" + name}
+                        end={name === "dashboard"}
+                        onClick={() => setMenu(false)}
+                      >
+                        <Icon name={name} />
+                        {t(name)}
+                      </NavLink>
+                    ))}
+                  </div>
                 ))}
               </nav>
               <div className="sidebar-bottom">
@@ -150,7 +157,6 @@ function App() {
                   termux <span>/</span> panel
                 </span>
                 <div>
-                  <LanguagePicker />
                   <button
                     onClick={async () => {
                       try {
@@ -176,14 +182,6 @@ function App() {
                     element={
                       <Suspense fallback={<p>{t("saving")}</p>}>
                         <Terminal />
-                      </Suspense>
-                    }
-                  />
-                  <Route
-                    path="/files"
-                    element={
-                      <Suspense fallback={<p>{t("saving")}</p>}>
-                        <Files />
                       </Suspense>
                     }
                   />
@@ -221,11 +219,7 @@ function App() {
                   />
                   <Route
                     path="/settings/telegram"
-                    element={
-                      <Suspense fallback={<p>{t("saving")}</p>}>
-                        <Integrations telegram />
-                      </Suspense>
-                    }
+                    element={<Navigate to="/settings#telegram" replace />}
                   />
                   <Route
                     path="/backups"

@@ -13,7 +13,13 @@ export default function Databases() {
     );
   const [result, setResult] = useState<any>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [tables, setTables] = useState<string[]>([]),
+    [selectedTable, setSelectedTable] = useState(""),
+    [tablePage, setTablePage] = useState(1),
+    [pageSize, setPageSize] = useState(50),
+    [tableData, setTableData] = useState<any>(null),
+    [refreshTables, setRefreshTables] = useState(0);
   useEffect(() => {
     api("/projects")
       .then((p) => {
@@ -30,6 +36,56 @@ export default function Databases() {
   useEffect(() => {
     if (projectId) load().catch((e) => setError(e.message));
   }, [projectId]);
+  useEffect(() => {
+    if (!projectId || !path) {
+      setTables([]);
+      setSelectedTable("");
+      setTableData(null);
+      return;
+    }
+    let active = true;
+    api("/databases/tables?" + new URLSearchParams({ projectId, path }))
+      .then((names: string[]) => {
+        if (!active) return;
+        setTables(names);
+        setSelectedTable((current) =>
+          names.includes(current) ? current : names[0] || "",
+        );
+        setTablePage(1);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, path, refreshTables]);
+  useEffect(() => {
+    if (!projectId || !path || !tables.includes(selectedTable)) {
+      setTableData(null);
+      return;
+    }
+    let active = true;
+    api(
+      "/databases/table?" +
+        new URLSearchParams({
+          projectId,
+          path,
+          table: selectedTable,
+          page: String(tablePage),
+          pageSize: String(pageSize),
+        }),
+    )
+      .then((data) => {
+        if (active) setTableData(data);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, path, tables, selectedTable, tablePage, pageSize]);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -139,6 +195,7 @@ export default function Databases() {
                       });
                       setResult(null);
                       await load();
+                      setRefreshTables((value) => value + 1);
                     });
                   }}
                 />
@@ -155,6 +212,7 @@ export default function Databases() {
                       });
                       setResult(null);
                       await load();
+                      setRefreshTables((value) => value + 1);
                     });
                 }}
               >
@@ -164,6 +222,93 @@ export default function Databases() {
           )}
         </div>
       </section>
+      {path && (
+        <section className="panel mt-6">
+          <div className="section-head">
+            <h2>{t("tableBrowser")}</h2>
+            <div className="button-row">
+              <button
+                disabled={!tableData || tablePage <= 1}
+                onClick={() => setTablePage((page) => page - 1)}
+              >
+                {t("previous")}
+              </button>
+              <button
+                disabled={!tableData || tablePage >= tableData.pages}
+                onClick={() => setTablePage((page) => page + 1)}
+              >
+                {t("next")}
+              </button>
+            </div>
+          </div>
+          <div className="form-grid">
+            <Field label="tables">
+              <select
+                aria-label={t("tables")}
+                value={selectedTable}
+                onChange={(event) => {
+                  setSelectedTable(event.target.value);
+                  setTablePage(1);
+                }}
+              >
+                {tables.map((table) => (
+                  <option key={table} value={table}>
+                    {table}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="pageSize">
+              <select
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setTablePage(1);
+                }}
+              >
+                {[25, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          {!tables.length && <p>{t("noTables")}</p>}
+          {tableData && (
+            <>
+              <p>
+                {t("page")} {tableData.page} {t("of")} {tableData.pages} ·{" "}
+                {tableData.total} {t("rowsCount")}
+              </p>
+              <div className="data-table">
+                <table>
+                  <thead>
+                    <tr>
+                      {tableData.columns.map((column: string) => (
+                        <th key={column}>{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tableData.rows.map((row: any, index: number) => (
+                      <tr key={index}>
+                        {tableData.columns.map((column: string) => (
+                          <td key={column}>
+                            {typeof row[column] === "object"
+                              ? JSON.stringify(row[column])
+                              : String(row[column] ?? "NULL")}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
       {path && (
         <section className="panel mt-6">
           <h2>{t("sqlConsole")}</h2>
@@ -187,6 +332,7 @@ export default function Databases() {
                       sql,
                     }),
                   );
+                  setRefreshTables((value) => value + 1);
                 })
               }
             >

@@ -53,7 +53,8 @@ export function Dashboard() {
     }
   };
   const running = projects.filter((p) => p.runtime.status === "running").length,
-    failed = projects.filter((p) => p.runtime.status === "failed").length;
+    failed = projects.filter((p) => p.runtime.status === "failed").length,
+    stopped = projects.filter((p) => p.runtime.status === "stopped").length;
   const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
     system?.listenHost,
   );
@@ -133,9 +134,6 @@ export function Dashboard() {
           <h1>{t("dashboard")}</h1>
           <p>{t("subtitle")}</p>
         </div>
-        <Link className="action-link" to="/projects?create=1">
-          + {t("createProject")}
-        </Link>
       </header>
       <Notice error={error} message={message} />
       <section className="access-banner">
@@ -195,14 +193,16 @@ export function Dashboard() {
       </div>
       <section className="panel">
         <div className="section-head">
-          <h2>{t("projects")}</h2>
+          <h2>
+            <Link to="/projects">{t("projects")}</Link>
+          </h2>
           <div className="summary-counts">
             <span>
               <i className="dot" />
               {running} {t("running")}
             </span>
             <span>
-              {projects.length - running - failed} {t("stopped")}
+              {stopped} {t("stopped")}
             </span>
             {failed > 0 && (
               <span className="danger-text">
@@ -226,11 +226,10 @@ export function Dashboard() {
                   <th>{t("projects")}</th>
                   <th>{t("projectPort")}</th>
                   <th>{t("overview")}</th>
-                  <th>{t("quickActions")}</th>
                 </tr>
               </thead>
               <tbody>
-                {projects.map((p) => (
+                {projects.slice(0, 5).map((p) => (
                   <tr key={p.id}>
                     <td>
                       <Link
@@ -248,51 +247,6 @@ export function Dashboard() {
                       <span className={"status " + p.runtime.status}>
                         {t(p.runtime.status)}
                       </span>
-                    </td>
-                    <td>
-                      <div className="button-row">
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void act(async () => {
-                              await api(
-                                "/projects/" +
-                                  p.id +
-                                  "/" +
-                                  (p.runtime.status === "running"
-                                    ? "stop"
-                                    : "start"),
-                                "POST",
-                              );
-                              await load();
-                            })
-                          }
-                        >
-                          {t(p.runtime.status === "running" ? "stop" : "start")}
-                        </button>
-                        {p.runtime.status === "running" && p.port && (
-                          <a
-                            className="text-link"
-                            target="_blank"
-                            rel="noreferrer"
-                            href={"http://" + location.hostname + ":" + p.port}
-                          >
-                            {t("openSite")} ↗
-                          </a>
-                        )}
-                        <Link
-                          className="text-link"
-                          to={"/projects/" + p.id + "?tab=files"}
-                        >
-                          {t("files")}
-                        </Link>
-                        <Link
-                          className="text-link"
-                          to={"/projects/" + p.id + "?tab=console"}
-                        >
-                          {t("console")}
-                        </Link>
-                      </div>
                     </td>
                   </tr>
                 ))}

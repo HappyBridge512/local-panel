@@ -1,13 +1,86 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Field, Notice } from "../components";
 import { useLocale } from "../context";
+
+export function NgrokSettings() {
+  const { t } = useLocale();
+  const [state, setState] = useState<any>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api("/ngrok")
+      .then(setState)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const form = new FormData(event.currentTarget);
+    try {
+      await api("/ngrok/config", "PUT", {
+        token: form.get("token") || undefined,
+        apiPort: Number(form.get("apiPort")),
+      });
+      setState(await api("/ngrok"));
+      setMessage("integrationSaved");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="settings-integration" id="ngrok-settings">
+      <h3>{t("ngrokAgent")}</h3>
+      <p>{t("ngrokConfigure")}</p>
+      <Notice error={error} message={message} />
+      {!state ? (
+        <p>{t(error ? "unavailable" : "saving")}</p>
+      ) : (
+        <form onSubmit={save}>
+          <div className="settings-fields">
+            <Field label="ngrokToken">
+              <input name="token" type="password" autoComplete="off" />
+            </Field>
+            <Field label="agentApiPort">
+              <input
+                name="apiPort"
+                type="number"
+                min={1024}
+                max={65535}
+                required
+                value={state.apiPort}
+                onChange={(event) =>
+                  setState({ ...state, apiPort: event.target.value })
+                }
+              />
+            </Field>
+          </div>
+          <button className="primary" disabled={busy}>
+            {t("save")}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export default function Integrations({
   telegram = false,
   projectId,
+  embedded = false,
 }: {
   telegram?: boolean;
   projectId?: string;
+  embedded?: boolean;
 }) {
   const { t } = useLocale();
   const [state, setState] = useState<any>(null),
@@ -37,21 +110,39 @@ export default function Integrations({
     }
   };
   if (!state)
-    return <Notice error={error} message={!error ? "saving" : undefined} />;
+    return (
+      <div
+        className={embedded ? "settings-integration" : undefined}
+        id={embedded ? "telegram" : undefined}
+      >
+        <Notice error={error} message={!error ? "saving" : undefined} />
+      </div>
+    );
   return (
     <>
-      <header className="page-header">
-        <div>
-          <h1>{telegram ? "Telegram" : "Ngrok"}</h1>
-          <p>{t(telegram ? "telegramHint" : "ngrokHint")}</p>
-        </div>
-        <button disabled={busy} onClick={() => void act(load)}>
-          {t("refresh")}
-        </button>
-      </header>
+      {!embedded && (
+        <header className="page-header">
+          <div>
+            <h1>{telegram ? "Telegram" : "Ngrok"}</h1>
+            <p>{t(telegram ? "telegramHint" : "ngrokHint")}</p>
+          </div>
+          <button disabled={busy} onClick={() => void act(load)}>
+            {t("refresh")}
+          </button>
+        </header>
+      )}
       <Notice error={error} message={message} />
       {telegram ? (
-        <section className="panel">
+        <section
+          className={embedded ? "settings-integration" : "panel"}
+          id={embedded ? "telegram" : undefined}
+        >
+          {embedded && (
+            <>
+              <h3>Telegram</h3>
+              <p>{t("telegramHint")}</p>
+            </>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -147,59 +238,31 @@ export default function Integrations({
               </span>
             </div>
             <p>{state.version || t("ngrokVersion")}</p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                void act(async () => {
-                  await api("/ngrok/config", "PUT", {
-                    token: f.get("token") || undefined,
-                    apiPort: Number(f.get("apiPort")),
-                  });
-                  setMessage("integrationSaved");
-                });
-              }}
-            >
-              <div className="form-grid">
-                <Field label="ngrokToken">
-                  <input name="token" type="password" autoComplete="off" />
-                </Field>
-                <Field label="agentApiPort">
-                  <input
-                    name="apiPort"
-                    type="number"
-                    min={1024}
-                    max={65535}
-                    defaultValue={state.apiPort}
-                  />
-                </Field>
-              </div>
-              <div className="button-row">
-                <button disabled={busy}>{t("save")}</button>
-                <button
-                  type="button"
-                  disabled={busy || state.connected}
-                  onClick={() =>
-                    void act(async () => {
-                      await api("/ngrok/agent/start", "POST");
-                    })
-                  }
-                >
-                  {t("startAgent")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || !state.owned}
-                  onClick={() =>
-                    void act(async () => {
-                      await api("/ngrok/agent/stop", "POST");
-                    })
-                  }
-                >
-                  {t("stopAgent")}
-                </button>
-              </div>
-            </form>
+            <div className="button-row">
+              <button
+                disabled={busy || state.connected}
+                onClick={() =>
+                  void act(async () => {
+                    await api("/ngrok/agent/start", "POST");
+                  })
+                }
+              >
+                {t("startAgent")}
+              </button>
+              <button
+                disabled={busy || !state.owned}
+                onClick={() =>
+                  void act(async () => {
+                    await api("/ngrok/agent/stop", "POST");
+                  })
+                }
+              >
+                {t("stopAgent")}
+              </button>
+            </div>
+            <p className="ngrok-settings-link">
+              <Link to="/settings#ngrok-settings">{t("ngrokConfigure")}</Link>
+            </p>
           </section>
           <section className="panel mt-6">
             <h2>{t("startTunnel")}</h2>

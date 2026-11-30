@@ -64,11 +64,27 @@ export async function authRoutes(
   paths: Paths,
 ) {
   const counted = new WeakSet<FastifyRequest>();
+  const handling = new WeakSet<FastifyRequest>();
   const release = (req: FastifyRequest) => {
     if (counted.delete(req)) maintenance.requests--;
   };
   app.addHook("onResponse", async (req) => release(req));
-  app.addHook("onRequestAbort", async (req) => release(req));
+  app.addHook("onRequestAbort", async (req) => {
+    // Disconnecting does not cancel an already-running filesystem operation.
+    if (!handling.has(req)) release(req);
+  });
+  app.addHook("preHandler", async (req) => {
+    if (counted.has(req)) handling.add(req);
+  });
+  app.addHook("onSend", async (req, reply, payload) => {
+    if (!counted.has(req)) return payload;
+    // Fastify's onResponse runs on finish/error, not on premature response
+    // close. A fully consumed request body also emits no onRequestAbort.
+    // Wait until a response is ready before releasing a disconnected handler.
+    if (reply.raw.destroyed) release(req);
+    else reply.raw.once("close", () => release(req));
+    return payload;
+  });
   const dummyHash = await hashPassword(randomBytes(32).toString("hex"));
   app.addHook("onRequest", async (req, reply) => {
     reply

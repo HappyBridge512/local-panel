@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, readFile, writeFile } from "node:fs/promises";
 import { resolve, join, sep } from "node:path";
 import { createServer } from "node:net";
 import { createApp } from "../backend/dist/app.js";
@@ -29,6 +29,16 @@ try {
   page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", async (response) => {
+    if (response.url().includes("/api/") && response.status() >= 400)
+      console.error(
+        "API failure:",
+        response.request().method(),
+        response.url().split("?")[0],
+        response.status(),
+        await response.text().catch(() => ""),
+      );
+  });
   await page.goto(base);
   await page.locator("input[name=username]").fill("qa-admin");
   await page.locator("input[name=password]").fill("browser-test-password-2026");
@@ -39,9 +49,9 @@ try {
     .getByRole("button", { name: "Увійти до панелі", exact: false })
     .click();
   await page.getByRole("heading", { name: "Огляд", exact: true }).waitFor();
-  await page
-    .getByRole("link", { name: "+ Створити проєкт", exact: true })
-    .click();
+  await page.getByText("Інфраструктура", { exact: true }).waitFor();
+  await page.goto(base + "/projects?create=1");
+  await page.getByRole("button", { name: "Далі", exact: true }).click();
   await page.locator("input[name=name]").fill("qa-node");
   await page.locator("input[name=port]").fill(String(projectPort));
   await page
@@ -49,6 +59,9 @@ try {
     .getByRole("button", { name: "Створити проєкт", exact: true })
     .click();
   const card = page.locator(".project-card").filter({ hasText: "qa-node" });
+  await card.waitFor();
+  await writeFile(join(root, "projects/qa-node/delete-one.txt"), "temporary");
+  await writeFile(join(root, "projects/qa-node/delete-two.txt"), "temporary");
   await card.getByRole("button", { name: "Запустити", exact: true }).click();
   await card.getByText("Працює", { exact: true }).waitFor();
   await page.goto(base);
@@ -67,6 +80,24 @@ try {
   });
   await page.getByRole("link", { name: "qa-node", exact: true }).click();
   await page.getByRole("button", { name: "Файли", exact: true }).click();
+  await page.getByLabel("Пошук файлів").fill("index.js");
+  await page.getByRole("button", { name: "Знайти", exact: true }).click();
+  await page
+    .locator(".file-search-results")
+    .getByRole("button")
+    .filter({ hasText: "index.js" })
+    .waitFor();
+  await page.getByRole("button", { name: "Очистити", exact: true }).click();
+  await page.locator('input[aria-label$="delete-one.txt"]').check();
+  await page.locator('input[aria-label$="delete-two.txt"]').check();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".bulk-delete").click();
+  await page
+    .locator('.file-row:has(input[aria-label$="delete-one.txt"])')
+    .waitFor({ state: "detached" });
+  await page
+    .locator('.file-row:has(input[aria-label$="delete-two.txt"])')
+    .waitFor({ state: "detached" });
   await page.getByRole("button", { name: /index\.js/ }).click();
   const edited =
     "console.log('Browser QA saved this file');\nsetInterval(()=>{},1000);\n";
@@ -117,6 +148,15 @@ try {
     .fill("SELECT * FROM qa");
   await page.getByRole("button", { name: "Виконати", exact: true }).click();
   await page.getByRole("cell", { name: "verified", exact: true }).waitFor();
+  const tableBrowser = page
+    .locator(".panel")
+    .filter({ hasText: "Перегляд таблиці" });
+  await tableBrowser
+    .getByRole("combobox", { name: "Таблиці", exact: true })
+    .selectOption("qa");
+  await tableBrowser
+    .getByRole("cell", { name: "verified", exact: true })
+    .waitFor();
   await page.goto(base + "/projects");
   await page
     .locator(".project-card")
@@ -146,11 +186,50 @@ try {
     .getByRole("status")
     .filter({ hasText: "Вибрані компоненти відновлено" })
     .waitFor();
-  for (const width of [1440, 393]) {
+  await page
+    .getByRole("button", { name: "Зберегти на пристрої", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Резервну копію збережено на пристрої." })
+    .waitFor();
+  const localPanel = page.locator(".local-backups");
+  let localRow = localPanel.locator(".session").first();
+  await localRow
+    .getByRole("button", { name: "Відновити", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Відновити вибране", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Скасувати", exact: true }).click();
+  await page.goto(base + "/settings#backupSettings");
+  const backupRetention = page.locator("#backupSettings .settings-inline-form");
+  await backupRetention.locator('input[type="number"]').fill("1");
+  const retentionResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/backups/local/retention") &&
+      response.request().method() === "PUT" &&
+      response.status() === 200,
+  );
+  await backupRetention.locator("button").click();
+  await retentionResponse;
+  await page.goto(base + "/backups");
+  localRow = localPanel.locator(".session").first();
+  const localDownload = page.waitForEvent("download");
+  await localRow.getByRole("link", { name: "Скачати", exact: true }).click();
+  await localDownload;
+  page.once("dialog", (dialog) => dialog.accept());
+  await localRow.getByRole("button", { name: "Видалити", exact: true }).click();
+  await localRow.waitFor({ state: "detached" });
+  const projectId = String(
+    store.db.prepare("SELECT id FROM projects WHERE name='qa-node'").get().id,
+  );
+  for (const width of [1440, 768, 430, 393, 360]) {
     await page.setViewportSize({ width, height: 851 });
     for (const route of [
       "/",
       "/projects",
+      "/projects/" + projectId,
       "/databases",
       "/backups",
       "/monitoring",
@@ -162,6 +241,11 @@ try {
     ]) {
       await page.goto(base + route);
       await page.locator("main h1").waitFor();
+      assert.equal(
+        await page.locator("nav a.active").count(),
+        1,
+        "Exactly one active sidebar item at " + route,
+      );
       await page.waitForTimeout(250);
       assert.equal(
         await page.evaluate(
@@ -171,13 +255,119 @@ try {
         "Horizontal overflow at " + route + " / " + width,
       );
     }
+    for (const tab of [
+      "overview",
+      "console",
+      "files",
+      "terminal",
+      "environment",
+      "configuration",
+      "git",
+      "ngrok",
+    ]) {
+      await page.goto(base + "/projects/" + projectId + "?tab=" + tab);
+      await page.locator(".tabs button.selected").waitFor();
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+        "Horizontal overflow at project tab " + tab + " / " + width,
+      );
+    }
   }
+  await page.goto(base + "/files");
+  await page.locator("main .notice").waitFor();
+  assert.equal(await page.locator("main .file-list").count(), 0);
+  assert.equal(await page.locator('nav a[href="/files"]').count(), 0);
   await page.goto(base);
+  await page.setViewportSize({ width: 393, height: 851 });
   await page.locator("main h1").waitFor();
   await page.screenshot({
     path: join(tempBase, "preview-mobile.png"),
     fullPage: true,
   });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/settings");
+  await page.locator(".settings-page").waitFor();
+  await page.screenshot({
+    path: join(tempBase, "preview-settings-desktop.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.waitForTimeout(200);
+  await page.screenshot({
+    path: join(tempBase, "preview-settings-mobile.png"),
+    fullPage: true,
+  });
+  await page.goto(base + "/projects");
+  const cardProject = page
+    .locator(".project-card")
+    .filter({ hasText: "qa-node" });
+  await cardProject
+    .getByRole("button", { name: "Видалити проєкт qa-node" })
+    .click();
+  await page.getByRole("alertdialog").waitFor();
+  await page.getByRole("button", { name: "Скасувати", exact: true }).click();
+  await cardProject.waitFor();
+  await cardProject
+    .getByRole("button", { name: "Видалити проєкт qa-node" })
+    .click();
+  const deleteDialog = page.getByRole("alertdialog");
+  const confirmation = page.getByLabel("Введіть назву проєкту");
+  const confirmButton = deleteDialog.locator("button.danger");
+  await confirmation.fill("wrong-name");
+  assert.equal(await confirmButton.isDisabled(), true);
+  await confirmation.fill("qa-node");
+  await confirmButton.click();
+  await cardProject.waitFor({ state: "detached" });
+  const createTestProject = async (name) => {
+    await page.goto(base + "/projects?create=1");
+    await page.getByRole("button", { name: "Далі", exact: true }).click();
+    await page.locator("input[name=name]").fill(name);
+    await page.locator("input[name=port]").fill("");
+    await page
+      .locator("form")
+      .getByRole("button", { name: "Створити проєкт", exact: true })
+      .click();
+    await page.locator(".project-card").filter({ hasText: name }).waitFor();
+  };
+  await createTestProject("qa-table");
+  await page.locator(".section-head .button-row button").nth(1).click();
+  const tableProject = page
+    .locator(".project-table .project-card")
+    .filter({ hasText: "qa-table" });
+  await tableProject
+    .getByRole("button", { name: "Видалити проєкт qa-table" })
+    .click();
+  await page.getByLabel("Введіть назву проєкту").fill("qa-table");
+  await page.getByRole("alertdialog").locator("button.danger").click();
+  await tableProject.waitFor({ state: "detached" });
+  await createTestProject("qa-details");
+  const detailsHref = await page
+    .locator(".project-card")
+    .filter({ hasText: "qa-details" })
+    .locator("a")
+    .first()
+    .getAttribute("href");
+  await page.goto(base + detailsHref + "?tab=configuration");
+  await page.locator("input[name=name]").fill("qa-renamed");
+  await page
+    .getByRole("button", { name: "Перейменувати проєкт", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "qa-renamed", exact: true })
+    .waitFor();
+  await page.goto(base + detailsHref + "?tab=ngrok");
+  await page.locator(".tabs button.selected").waitFor();
+  assert.match(page.url(), /tab=ngrok/);
+  await page
+    .getByRole("button", { name: "Видалити проєкт", exact: true })
+    .click();
+  await page.getByLabel("Введіть назву проєкту").fill("qa-renamed");
+  await page.getByRole("alertdialog").locator("button.danger").click();
+  await page.waitForURL(base + "/projects");
+  assert.equal(await page.getByText("qa-renamed", { exact: true }).count(), 0);
   await page.getByRole("button", { name: "Меню", exact: true }).click();
   await page.getByRole("link", { name: "Налаштування", exact: true }).click();
   await page
@@ -197,7 +387,7 @@ try {
     .waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: browser setup/login, project lifecycle, CodeMirror save, environment, SQLite CRUD, ZIP download/selective restore, 10 routes at 1440px and 393px, mobile navigation and three languages.",
+    "PASS: browser setup/login, two-step project creation, stopped-project rename, project lifecycle and delete from Cards/Table/Details, exact-name confirmation and cancel, scoped file search and selected-file delete, removed /files route, CodeMirror save, environment, SQLite CRUD and table browser, downloaded and local backup create/inspect/restore/retention/delete, all pages and project tabs at 1440/768/430/393/360px, single active sidebar route, mobile navigation and three languages.",
   );
 } catch (error) {
   if (page) {

@@ -1,5 +1,6 @@
 import { useLocale } from "./context";
 import type { ReactNode } from "react";
+import { useState } from "react";
 export function Field({
   label,
   children,
@@ -26,7 +27,7 @@ export function Notice({
   return error || message ? (
     <div
       role={error ? "alert" : "status"}
-      className={`notice ${error ? "error" : ""}`}
+      className={`notice ${error ? "error" : message ? "success" : ""}`}
     >
       {t(error || message || "")}
     </div>
@@ -44,6 +45,63 @@ export function LanguagePicker() {
       <option value="en">English</option>
       <option value="de">Deutsch</option>
     </select>
+  );
+}
+export function DeleteProjectDialog({
+  name,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  name: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useLocale();
+  const [confirmation, setConfirmation] = useState("");
+  return (
+    <div
+      className="dialog-backdrop"
+      role="presentation"
+      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <section
+        className="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-project-title"
+        aria-describedby="delete-project-description"
+      >
+        <h2 id="delete-project-title">
+          {t("deleteProject")}: {name}
+        </h2>
+        <p id="delete-project-description">{t("deleteProjectWarning")}</p>
+        <label className="field">
+          <span>
+            {t("typeProjectName")}: <strong>{name}</strong>
+          </span>
+          <input
+            autoFocus
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+            aria-label={t("typeProjectName")}
+          />
+        </label>
+        <div className="button-row dialog-actions">
+          <button onClick={onCancel} disabled={busy}>
+            {t("cancel")}
+          </button>
+          <button
+            className="danger"
+            onClick={onConfirm}
+            disabled={busy || confirmation !== name}
+          >
+            {t(busy ? "deleting" : "deleteProject")}
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 export const bytes = (n: number) =>

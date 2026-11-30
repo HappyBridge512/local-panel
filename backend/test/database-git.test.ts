@@ -91,6 +91,50 @@ test(
     );
   },
 );
+test("SQLite table browser returns bounded, safe pages and validates table names", async (t) => {
+  const f = await fixture(t),
+    body = { projectId: f.id, path: "paged.sqlite" };
+  await f.request("/api/databases", body);
+  const sql = (statement: string) =>
+    f.request("/api/databases/query", { ...body, sql: statement });
+  await sql("CREATE TABLE sample(id INTEGER PRIMARY KEY, label TEXT)");
+  const rows = Array.from({ length: 120 }, (_, i) => "('row-" + i + "')").join(
+    ",",
+  );
+  await sql("INSERT INTO sample(label) VALUES " + rows);
+  const tables = await f.app.inject({
+    url: "/api/databases/tables?" + new URLSearchParams(body),
+    headers: f.headers,
+  });
+  assert.deepEqual(tables.json(), ["sample"]);
+  const page = async (number: number) =>
+    f.app.inject({
+      url:
+        "/api/databases/table?" +
+        new URLSearchParams({
+          ...body,
+          table: "sample",
+          page: String(number),
+          pageSize: "50",
+        }),
+      headers: f.headers,
+    });
+  const first = await page(1),
+    third = await page(3);
+  assert.equal(first.statusCode, 200, first.body);
+  assert.equal(first.json().total, 120);
+  assert.equal(first.json().pages, 3);
+  assert.equal(first.json().rows.length, 50);
+  assert.equal(third.json().rows.length, 20);
+  assert.equal(third.json().rows[0].label, "row-100");
+  const malicious = await f.app.inject({
+    url:
+      "/api/databases/table?" +
+      new URLSearchParams({ ...body, table: 'sample" UNION SELECT 1--' }),
+    headers: f.headers,
+  });
+  assert.equal(malicious.statusCode, 404);
+});
 test("environment is masked, persisted and encrypted in configuration history", async (t) => {
   const f = await fixture(t),
     url = "/api/projects/" + f.id + "/environment";

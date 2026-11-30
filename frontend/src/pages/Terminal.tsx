@@ -20,9 +20,15 @@ export default function Terminal({ projectId }: { projectId?: string }) {
         fontFamily: "Consolas, monospace",
         scrollback: 2000,
         theme: {
-          background: "#101615",
-          foreground: "#dce4e2",
-          cursor: "#7bdcba",
+          background: getComputedStyle(document.documentElement)
+            .getPropertyValue("--bg")
+            .trim(),
+          foreground: getComputedStyle(document.documentElement)
+            .getPropertyValue("--text")
+            .trim(),
+          cursor: getComputedStyle(document.documentElement)
+            .getPropertyValue("--accent")
+            .trim(),
         },
       }),
       fit = new FitAddon();
