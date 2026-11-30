@@ -395,8 +395,9 @@ export async function telegramRoutes(
       token: body.token || service.config?.token,
     });
     await service.stop();
-    if(config.token!==service.config?.token)service.store.set('telegramOffset',0);
-    service.store.set('recovery',null);
+    if (config.token !== service.config?.token)
+      service.store.set("telegramOffset", 0);
+    service.store.set("recovery", null);
     await writeFile(
       join(service.paths.config, "telegram.json"),
       JSON.stringify(config),

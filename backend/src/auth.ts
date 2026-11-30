@@ -290,7 +290,7 @@ export async function authRoutes(
         .prepare("UPDATE admin SET username=?,password=? WHERE id=1")
         .run(body.username, password);
       store.db.exec("DELETE FROM sessions");
-      store.set('recovery',null);
+      store.set("recovery", null);
       store.event("auth", "credentialsChanged");
     });
     return { ok: true };

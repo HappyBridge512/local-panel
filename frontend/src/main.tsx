@@ -11,8 +11,8 @@ import { Settings } from "./pages/Settings";
 import { Projects } from "./pages/Projects";
 import { Project } from "./pages/Project";
 import "./style.css";
-import {Icon} from './Icon';
-import {version} from '../../package.json';
+import { Icon } from "./Icon";
+import { version } from "../../package.json";
 const Files = lazy(() => import("./pages/Files"));
 const Terminal = lazy(() => import("./pages/Terminal"));
 const Databases = lazy(() => import("./pages/Databases"));
@@ -75,7 +75,9 @@ function App() {
     <Locale.Provider value={{ language, setLanguage, t }}>
       {state === "loading" ? (
         <div className="loading">
-          <span className="logo"><Icon name="server"/></span>
+          <span className="logo">
+            <Icon name="server" />
+          </span>
           <Notice error={error} />
           {!error && t("saving")}
         </div>
@@ -90,13 +92,39 @@ function App() {
           <div className="app-shell">
             <aside className={menu ? "open" : ""}>
               <a className="brand" href="/">
-                <span className="logo"><Icon name="server"/></span>
+                <span className="logo">
+                  <Icon name="server" />
+                </span>
                 <div>
                   termux<small>HOSTING PANEL</small>
                 </div>
               </a>
               <span className="nav-label">{t("workspace")}</span>
-              <nav>{['dashboard','projects','terminal','files','databases','backups','monitoring','network','ngrok','notifications','settings'].map(name=><NavLink key={name} to={name==='dashboard'?'/':'/'+name} end={name==='dashboard'} onClick={()=>setMenu(false)}><Icon name={name}/>{t(name)}</NavLink>)}</nav>
+              <nav>
+                {[
+                  "dashboard",
+                  "projects",
+                  "terminal",
+                  "files",
+                  "databases",
+                  "backups",
+                  "monitoring",
+                  "network",
+                  "ngrok",
+                  "notifications",
+                  "settings",
+                ].map((name) => (
+                  <NavLink
+                    key={name}
+                    to={name === "dashboard" ? "/" : "/" + name}
+                    end={name === "dashboard"}
+                    onClick={() => setMenu(false)}
+                  >
+                    <Icon name={name} />
+                    {t(name)}
+                  </NavLink>
+                ))}
+              </nav>
               <div className="sidebar-bottom">
                 <span className="dot" /> {t("local")}
                 <small>v{version} &middot; HTTP / LAN</small>

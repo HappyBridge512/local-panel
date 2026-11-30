@@ -25,8 +25,14 @@ import { safePath } from "../paths.ts";
 import { createZip, extractZip } from "../archive.ts";
 import { AppError } from "../errors.ts";
 import { maintenance } from "../maintenance.ts";
-import {beginJournal,recordChange,finishJournal,journalPending,rollbackJournal} from './recovery.ts';
-import {cleanupLater} from '../cleanup.ts';
+import {
+  beginJournal,
+  recordChange,
+  finishJournal,
+  journalPending,
+  rollbackJournal,
+} from "./recovery.ts";
+import { cleanupLater } from "../cleanup.ts";
 const allowedSettings = [
   "port",
   "language",
@@ -62,7 +68,7 @@ const fileSchema = z.object({
   mode: z.number().int().min(0).max(0o700),
 });
 const settingsSchema = z.object({
-  panelLogLimitMb:z.number().int().min(1).max(50).optional(),
+  panelLogLimitMb: z.number().int().min(1).max(50).optional(),
   port: z.number().int().min(1024).max(65535).optional(),
   language: z.enum(["uk", "en", "de"]).optional(),
   sessionMinutes: z.number().int().min(5).max(1440).optional(),
@@ -175,7 +181,8 @@ export class BackupService {
     this.manager = manager;
     this.timer = setInterval(() => {
       for (const [token, p] of this.prepared)
-        if (p.expires < Date.now()) cleanupLater(()=>this.discard(token),this.store);
+        if (p.expires < Date.now())
+          cleanupLater(() => this.discard(token), this.store);
     }, 60000);
     this.timer.unref();
   }
@@ -366,21 +373,65 @@ export class BackupService {
       throw e instanceof AppError ? e : new AppError("invalidArchive");
     }
   }
-  async prepareDatabase(projectId:string,path:string,buffer:Buffer){
-    archivePath.parse(path);if(buffer.length>16*1024*1024||!buffer.subarray(0,16).equals(Buffer.from('SQLite format 3\0')))throw new AppError('invalidArchive');
-    const p=project(this.store,projectId),root=await mkdtemp(join(this.paths.temp,'restore-'));
-    try{
-      await writeFile(join(root,'.panel-temp'),'restore');
-      const target=join(root,'content','database',projectId,path);await mkdir(dirname(target),{recursive:true,mode:0o700});await writeFile(target,buffer,{mode:0o600});
-      const db=new DatabaseSync(target,{readOnly:true,allowExtension:false});try{const result=db.prepare('PRAGMA quick_check').get();if(!result||Object.values(result)[0]!=='ok')throw new AppError('invalidArchive');}finally{db.close();}
-      const manifest:Manifest={format:1,created:Date.now(),projects:[p],files:[{projectId,path,kind:'database',sha256:await hash(target),size:buffer.length,mode:0o600}],settings:{},secrets:[]};
-      const token=randomUUID();this.prepared.set(token,{root,manifest,expires:Date.now()+600000});return token;
-    }catch(e){await rm(root,{recursive:true,force:true});throw e;}
+  async prepareDatabase(projectId: string, path: string, buffer: Buffer) {
+    archivePath.parse(path);
+    if (
+      buffer.length > 16 * 1024 * 1024 ||
+      !buffer.subarray(0, 16).equals(Buffer.from("SQLite format 3\0"))
+    )
+      throw new AppError("invalidArchive");
+    const p = project(this.store, projectId),
+      root = await mkdtemp(join(this.paths.temp, "restore-"));
+    try {
+      await writeFile(join(root, ".panel-temp"), "restore");
+      const target = join(root, "content", "database", projectId, path);
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+      await writeFile(target, buffer, { mode: 0o600 });
+      const db = new DatabaseSync(target, {
+        readOnly: true,
+        allowExtension: false,
+      });
+      try {
+        const result = db.prepare("PRAGMA quick_check").get();
+        if (!result || Object.values(result)[0] !== "ok")
+          throw new AppError("invalidArchive");
+      } finally {
+        db.close();
+      }
+      const manifest: Manifest = {
+        format: 1,
+        created: Date.now(),
+        projects: [p],
+        files: [
+          {
+            projectId,
+            path,
+            kind: "database",
+            sha256: await hash(target),
+            size: buffer.length,
+            mode: 0o600,
+          },
+        ],
+        settings: {},
+        secrets: [],
+      };
+      const token = randomUUID();
+      this.prepared.set(token, {
+        root,
+        manifest,
+        expires: Date.now() + 600000,
+      });
+      return token;
+    } catch (e) {
+      await rm(root, { recursive: true, force: true });
+      throw e;
+    }
   }
   async discard(token: string) {
     const p = this.prepared.get(token);
     if (p) {
-      if(await journalPending(p.root))throw new AppError('restoreRecoveryRequired');
+      if (await journalPending(p.root))
+        throw new AppError("restoreRecoveryRequired");
       this.prepared.delete(token);
       await rm(p.root, { recursive: true, force: true });
     }
@@ -389,7 +440,8 @@ export class BackupService {
     const prepared = this.prepared.get(body.token);
     if (!prepared || prepared.expires < Date.now())
       throw new AppError("backupExpired");
-    if(await journalPending(prepared.root))throw new AppError('restoreRecoveryRequired');
+    if (await journalPending(prepared.root))
+      throw new AppError("restoreRecoveryRequired");
     if (this.busy || maintenance.active) throw new AppError("operationBusy");
     this.busy = true;
     maintenance.active = true;
@@ -431,7 +483,19 @@ export class BackupService {
       )
         throw new AppError("invalidInput");
       await this.stopped([...selected]);
-      await beginJournal(root,{ids:[...selected],projects:this.store.db.prepare('SELECT * FROM projects').all().filter(p=>selected.has(String(p.id))),settings:this.store.db.prepare('SELECT * FROM settings').all().filter(r=>allowedSettings.includes(String(r.key))),restoreSettings:body.settings,settingKeys:allowedSettings});
+      await beginJournal(root, {
+        ids: [...selected],
+        projects: this.store.db
+          .prepare("SELECT * FROM projects")
+          .all()
+          .filter((p) => selected.has(String(p.id))),
+        settings: this.store.db
+          .prepare("SELECT * FROM settings")
+          .all()
+          .filter((r) => allowedSettings.includes(String(r.key))),
+        restoreSettings: body.settings,
+        settingKeys: allowedSettings,
+      });
       const configs = manifest.projects.filter((p) => selected.has(p.id));
       for (const p of configs) {
         const conflict = this.store.db
@@ -455,7 +519,7 @@ export class BackupService {
           await stat(target);
         } catch (e) {
           if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-          await recordChange(root,{type:'directory',target});
+          await recordChange(root, { type: "directory", target });
           await mkdir(target, { mode: 0o700 });
           created.push(target);
         }
@@ -535,8 +599,12 @@ export class BackupService {
           if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
         }
         changes.push({ target, old: existed ? old : null });
-        await recordChange(root,{type:'file',target,old:existed?old:null});
-        if(existed)await rename(target,old);
+        await recordChange(root, {
+          type: "file",
+          target,
+          old: existed ? old : null,
+        });
+        if (existed) await rename(target, old);
         if (item.source) {
           await mkdir(dirname(target), { recursive: true, mode: 0o700 });
           await copyFile(item.source, target);
@@ -585,7 +653,7 @@ export class BackupService {
         }
         this.store.event("backup", "backupRestored");
       });
-      await finishJournal(root,'COMMITTED');
+      await finishJournal(root, "COMMITTED");
       committed = true;
       await this.discard(body.token);
       return { ok: true, restartRequired: body.settings };
@@ -598,7 +666,15 @@ export class BackupService {
           warning: "cleanupFailed",
         };
       }
-      if(await journalPending(root)){try{await rollbackJournal(root,this.paths,this.store);}catch{prepared.expires=Infinity;this.store.event('backup','restoreRecoveryRequired','ERROR');throw new AppError('restoreRecoveryRequired');}}
+      if (await journalPending(root)) {
+        try {
+          await rollbackJournal(root, this.paths, this.store);
+        } catch {
+          prepared.expires = Infinity;
+          this.store.event("backup", "restoreRecoveryRequired", "ERROR");
+          throw new AppError("restoreRecoveryRequired");
+        }
+      }
       this.store.event("backup", "restoreFailed", "ERROR");
       throw e;
     } finally {
@@ -608,20 +684,30 @@ export class BackupService {
   }
   async close() {
     clearInterval(this.timer);
-    for (const [token,p] of this.prepared)if(!await journalPending(p.root))await this.discard(token);
+    for (const [token, p] of this.prepared)
+      if (!(await journalPending(p.root))) await this.discard(token);
   }
-  async recoverPending(){
-    for(const entry of await readdir(this.paths.temp,{withFileTypes:true})){
-      if(!entry.isDirectory()||! /^(backup|restore)-/.test(entry.name))continue;
-      const root=await safePath(this.paths.temp,entry.name);
-      try{await stat(join(root,'.panel-temp'));}catch{continue;}
-      if(await journalPending(root)){
-        const header=JSON.parse(await readFile(join(root,'journal.json'),'utf8'));
-        await this.stopped(header.ids);
-        await rollbackJournal(root,this.paths,this.store);
-        this.store.event('backup','restoreInterruptedRecovered','WARNING');
+  async recoverPending() {
+    for (const entry of await readdir(this.paths.temp, {
+      withFileTypes: true,
+    })) {
+      if (!entry.isDirectory() || !/^(backup|restore)-/.test(entry.name))
+        continue;
+      const root = await safePath(this.paths.temp, entry.name);
+      try {
+        await stat(join(root, ".panel-temp"));
+      } catch {
+        continue;
       }
-      await rm(root,{recursive:true,force:true});
+      if (await journalPending(root)) {
+        const header = JSON.parse(
+          await readFile(join(root, "journal.json"), "utf8"),
+        );
+        await this.stopped(header.ids);
+        await rollbackJournal(root, this.paths, this.store);
+        this.store.event("backup", "restoreInterruptedRecovered", "WARNING");
+      }
+      await rm(root, { recursive: true, force: true });
     }
   }
 }

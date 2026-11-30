@@ -177,7 +177,13 @@ try {
       console.log(runtime() ? await control("status") : "Panel is stopped.");
       break;
     case "logs":
-      if (existsSync(resolve(root, "logs/panel.log")))
+      if (existsSync(resolve(root, "logs/events.jsonl")))
+        console.log(
+          readFileSync(resolve(root, "logs/events.jsonl"), "utf8").slice(
+            -64000,
+          ),
+        );
+      else if (existsSync(resolve(root, "logs/panel.log")))
         console.log(
           readFileSync(resolve(root, "logs/panel.log"), "utf8").slice(-64000),
         );
@@ -229,7 +235,7 @@ try {
       break;
     default:
       throw new Error(
-        'Unknown command: '+command+'. Run ./keep-alive.sh help.',
+        "Unknown command: " + command + ". Run ./keep-alive.sh help.",
       );
   }
 } catch (e) {

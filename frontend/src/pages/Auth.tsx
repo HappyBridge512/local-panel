@@ -16,7 +16,7 @@ export function Auth({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [recover, setRecover] = useState(false);
-  const [message,setMessage]=useState('');
+  const [message, setMessage] = useState("");
   if (recover)
     return (
       <div className="auth-page">
@@ -94,13 +94,13 @@ export function Auth({
                 password: String(data.get("password")),
               };
               if (setup) {
-                const setupResult=await api("/setup", "POST", {
+                const setupResult = await api("/setup", "POST", {
                   ...body,
                   port: Number(data.get("port")),
                   language,
                   projectsFolder: String(data.get("projectsFolder")),
                 });
-                if(setupResult.restartRequired)setMessage('saved');
+                if (setupResult.restartRequired) setMessage("saved");
                 onSetup();
               } else {
                 const result = await api("/auth/login", "POST", body);
@@ -158,7 +158,7 @@ export function Auth({
               />
             </Field>
           )}
-          <Notice error={error} message={message}/>
+          <Notice error={error} message={message} />
           <button className="primary full" disabled={busy}>
             {t(busy ? "saving" : setup ? "createAdmin" : "login")}{" "}
             <span>→</span>

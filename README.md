@@ -1,6 +1,6 @@
 # Termux Hosting Panel
 
-Hosting control panel for Android 11 / ARM64 in Termux, built with TypeScript, Fastify, React and SQLite. **Development in progress; not yet the complete hosting panel described in the specification.** See [implementation status](docs/progress.md) and [architecture/compatibility](docs/architecture.md).
+Hosting control panel for Android 11 / ARM64 in Termux, built with TypeScript, Fastify, React and SQLite. See [implementation status](docs/progress.md) and [architecture/compatibility](docs/architecture.md).
 
 ## Development (Node.js 24.13+)
 
@@ -18,7 +18,7 @@ For UI development, run `npm run dev` and `npm run dev:ui` in separate terminals
 
 ## Termux installation
 
-Install current Termux from its supported distribution, then clone this repository into Termux HOME. For a private repository use an SSH key or Git's credential mechanism; do not embed tokens in clone URLs. No published repository URL has been configured yet.
+Install current Termux from its supported distribution, then clone this repository into Termux HOME. This working copy has no configured origin URL. For a private repository use an SSH key or Git's credential mechanism; do not embed tokens in clone URLs.
 
 ```sh
 bash install.sh
@@ -35,3 +35,9 @@ Optional dependencies such as ngrok are reported unavailable when absent. Window
 ## Security checks
 
 Tests use temporary SQLite databases and cover one-time/racing setup, login, five-attempt lockout, session expiry, password rotation, logout, origin checks and CSRF. Browser cookies are HttpOnly and SameSite=Strict; authenticated mutation requests require a session CSRF token. Session secrets are stored hashed, passwords use scrypt, and audit storage is bounded.
+
+The dashboard displays the phone's Wi-Fi address as `http://PHONE_WIFI_IP:9000`; open it from a PC on the same LAN. Both devices must be on the same reachable network. Guest-network isolation or firewall rules can block the connection.
+
+The installer checks Node.js 24.13+, SQLite, build tools and the Termux environment. Run `node scripts/device-check.mjs` on the phone to verify the actual Android ARM64 PTY.
+
+The Windows development browser scenario is `node scripts/browser-check.mjs`; it uses installed Microsoft Edge and checks project creation, file editing, environment, SQLite CRUD, selective restore, mobile layout and all three locales.

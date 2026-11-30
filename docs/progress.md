@@ -1,14 +1,14 @@
 # Implementation status
 
-The full specification has eight phases. This file distinguishes implemented behavior from pending work; unimplemented modules are not exposed as decorative navigation or fake APIs.
+The application now includes the requested web foundation and core hosting workflows. The Windows development host passes type checking, production build, automated tests, an end-to-end browser scenario, and responsive checks at 1440px and 393px. These checks do not replace acceptance on the target Redmi Note 8.
 
-1. **Foundation — in progress:** Fastify, React/Vite/Tailwind, SQLite, setup, authentication, persistent sessions, localization, responsive shell, settings and local lifecycle commands. Typecheck/build/security tests pending.
-2. **Core projects — pending:** templates, ZIP/Git import, supervisors, autostart and process metrics.
-3. **Files and terminal — pending:** scoped file operations, editor, real PTY, authenticated WebSocket.
-4. **Database/Git — pending:** SQL worker, code releases and rollback, config history.
-5. **Monitoring/network — pending:** sampling/history, ports and wake lock.
-6. **Ngrok/Telegram — pending:** optional integrations and notifications.
-7. **Backup/restore — pending:** temporary validated ZIP, selective restore and Telegram transfer.
-8. **QA — pending:** complete device acceptance, long-running load, all user flows and documentation.
+1. **Foundation — implemented on development host:** Fastify, production-served React/Vite/Tailwind app, SQLite, browser setup, one-administrator login, scrypt, sessions, idle expiry, CSRF, origin checks, five-attempt lockout, recovery, Ukrainian/English/German strings, dark/light themes, install and panel lifecycle.
+2. **Projects — implemented on development host:** 10 built-in templates, Git clone, bounded/validated ZIP import, existing-folder import, Python venvs, process supervisors, autostart, restart backoff, environment files, redacted console logs, project settings, accessible project cards/table.
+3. **Files and terminal — implemented on development host:** project and permitted HOME/shared roots, path and symlink containment, CodeMirror editing, upload/download, ZIP/extract, image preview, and session-protected WebSocket with xterm and an actual PTY. Android ARM64 has a dedicated native PTY dependency and device probe.
+4. **Databases and Git — implemented on development host:** separate SQLite databases, a restricted worker with query timeout and row limits, backup/restore, Git status/fetch/manual checkout, immutable code releases and rollback.
+5. **Monitoring and LAN — implemented on development host:** sampled CPU/RAM/storage/network, history charts, Android battery/thermal/Wake Lock when available, port visibility, process status, and a selected Wi-Fi IPv4 URL for PC access. Panel defaults to 0.0.0.0:9000; guest Wi-Fi isolation/firewalls can still prevent PC access.
+6. **Ngrok and Telegram — implemented against official APIs; live accounts unverified:** manual global ngrok v3 Agent control; Telegram ReplyKeyboard, authorized IDs, confirmations, events, and recovery.
+7. **Backup and restore — implemented on development host:** temporary ZIP, bounded and validated archive inspection, selective code/.env/database/settings restore, write-ahead recovery journal, rollback on errors/restart, Telegram send/receive, and archive retention.
+8. **QA/documentation — Windows checks passed; Android checks pending:** installation script, ARM64 doctor/PTTY probe, runbook, smoke and browser checks exist. No Android device is connected to this session, so Termux installation, Redmi-specific network access, native ARM64 PTY, background behavior, battery readings, and real ngrok/Telegram credentials remain unverified here.
 
-Foundation gaps to close: project directory choice in setup; install startup probe; update/backup/uninstall lifecycle commands depend on later phases; physical Termux acceptance is unavailable on this Windows host.
+Next acceptance step on the phone: clone into Termux HOME, run bash install.sh, then ./keep-alive.sh start; verify http://127.0.0.1:9000 and the displayed Wi-Fi URL from a PC on the same LAN. Run node scripts/device-check.mjs in Termux for the Android PTY probe. Use docs/architecture.md for known platform boundaries.

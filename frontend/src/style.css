@@ -1,10 +1,87 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-.shortcut-link{border:1px solid var(--border);border-radius:7px;padding:9px 14px;font-size:12px;color:var(--muted)}.shortcut-link:hover{color:var(--accent);border-color:var(--accent)}
-.project-title>div{min-width:0}.status{white-space:nowrap}
-@media(max-width:600px){.overview-projects thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.overview-projects table,.overview-projects tbody{display:block}.overview-projects tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name status" "port port" "actions actions";padding:12px 0;border-top:1px solid var(--border)}.overview-projects td{display:block;border:0;padding:7px 0}.overview-projects td:nth-child(1){grid-area:name}.overview-projects td:nth-child(2){grid-area:port;color:var(--muted)}.overview-projects td:nth-child(2)::before{content:attr(data-label);margin-right:12px;font-size:11px}.overview-projects td:nth-child(3){grid-area:status}.overview-projects td:nth-child(4){grid-area:actions}.overview-projects .button-row button{min-height:38px;padding:8px 14px}.project-table .project-title{min-width:0;width:100%}.checkbox{overflow-wrap:anywhere}}
-.session code{min-width:0;overflow-wrap:anywhere}.page-header>div{min-width:0}h1{overflow-wrap:anywhere}
+.shortcut-link {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.shortcut-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.project-title > div {
+  min-width: 0;
+}
+.status {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .overview-projects thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .overview-projects table,
+  .overview-projects tbody {
+    display: block;
+  }
+  .overview-projects tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name status" "port port" "actions actions";
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .overview-projects td {
+    display: block;
+    border: 0;
+    padding: 7px 0;
+  }
+  .overview-projects td:nth-child(1) {
+    grid-area: name;
+  }
+  .overview-projects td:nth-child(2) {
+    grid-area: port;
+    color: var(--muted);
+  }
+  .overview-projects td:nth-child(2)::before {
+    content: attr(data-label);
+    margin-right: 12px;
+    font-size: 11px;
+  }
+  .overview-projects td:nth-child(3) {
+    grid-area: status;
+  }
+  .overview-projects td:nth-child(4) {
+    grid-area: actions;
+  }
+  .overview-projects .button-row button {
+    min-height: 38px;
+    padding: 8px 14px;
+  }
+  .project-table .project-title {
+    min-width: 0;
+    width: 100%;
+  }
+  .checkbox {
+    overflow-wrap: anywhere;
+  }
+}
+.session code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-header > div {
+  min-width: 0;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
 .check-input {
   width: auto;
 }

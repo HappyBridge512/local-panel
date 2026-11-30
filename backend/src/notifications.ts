@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { TelegramService } from "./integrations/telegram.ts";
 import { translate } from "./locale.ts";
-import {appendLog} from './projects/logs.ts';
-import {join} from 'node:path';
+import { appendLog } from "./projects/logs.ts";
+import { join } from "node:path";
 export const notificationEvents = [
   "projectCrashed",
   "projectRestarting",
@@ -30,6 +30,12 @@ export class Notifications {
     store.db.exec(
       "CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY,event_id INTEGER UNIQUE,time INTEGER,level TEXT,source TEXT,message TEXT,read INTEGER NOT NULL DEFAULT 0)",
     );
+    if (store.get<number | null>("notificationCursor", null) === null) {
+      const last = store.db
+        .prepare("SELECT COALESCE(MAX(id),0) AS id FROM events")
+        .get() as { id: number };
+      store.set("notificationCursor", last.id);
+    }
   }
   rules(): Rules {
     return {
@@ -51,7 +57,16 @@ export class Notifications {
           .all(this.store.get("notificationCursor", 0)),
         rules = this.rules();
       for (const row of rows) {
-        appendLog(join(this.telegram.paths.logs,'events.jsonl'),JSON.stringify({timestamp:row.time,level:row.level,source:row.source,message:row.message})+'\n',this.store.get('panelLogLimitMb',2)*1024*1024);
+        appendLog(
+          join(this.telegram.paths.logs, "events.jsonl"),
+          JSON.stringify({
+            timestamp: row.time,
+            level: row.level,
+            source: row.source,
+            message: row.message,
+          }) + "\n",
+          this.store.get("panelLogLimitMb", 2) * 1024 * 1024,
+        );
         const key = String(row.message),
           rule = rules[key];
         if (rule?.panel)

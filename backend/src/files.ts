@@ -23,14 +23,17 @@ import { safePath } from "./paths.ts";
 import { project } from "./projects/model.ts";
 import { AppError } from "./errors.ts";
 import { createZip, extractZip } from "./archive.ts";
-import {cleanupLater} from './cleanup.ts';
+import { cleanupLater } from "./cleanup.ts";
 const location = z.object({
   root: z.string().max(100),
   path: z.string().max(2048).default(""),
 });
 const inside = (root: string, target: string) => {
   const rel = relative(root, target);
-  return rel === "" || (!isAbsolute(rel) && !rel.startsWith(".." + sep) && rel !== "..");
+  return (
+    rel === "" ||
+    (!isAbsolute(rel) && !rel.startsWith(".." + sep) && rel !== "..")
+  );
 };
 export async function fileRoot(key: string, store: Store, paths: Paths) {
   if (key.startsWith("project:"))
@@ -111,7 +114,7 @@ export async function fileRoutes(
       await createZip(target, output);
       const stream = createReadStream(output);
       stream.on("close", () => {
-        cleanupLater(()=>rm(stage, { recursive: true, force: true }),store);
+        cleanupLater(() => rm(stage, { recursive: true, force: true }), store);
       });
       reply.header("Content-Disposition", 'attachment; filename="files.zip"');
       return reply.type("application/zip").send(stream);

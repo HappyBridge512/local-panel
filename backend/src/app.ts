@@ -38,12 +38,10 @@ export async function createApp(root?: string) {
   });
   app.setErrorHandler((error, _req, reply) => {
     if (error instanceof ZodError)
-      return reply
-        .code(400)
-        .send({
-          error: "invalidInput",
-          fields: error.issues.map((i) => i.path.join(".")),
-        });
+      return reply.code(400).send({
+        error: "invalidInput",
+        fields: error.issues.map((i) => i.path.join(".")),
+      });
     if (error instanceof AppError)
       return reply.code(error.statusCode).send({ error: error.code });
     const errno = (error as NodeJS.ErrnoException)?.code;

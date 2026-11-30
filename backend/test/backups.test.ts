@@ -14,9 +14,9 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { createApp } from "../src/app.ts";
 import { projectSchema } from "../src/projects/model.ts";
-import {beginJournal,recordChange} from '../src/backups/recovery.ts';
-import {rename} from 'node:fs/promises';
-import {readdir} from 'node:fs/promises';
+import { beginJournal, recordChange } from "../src/backups/recovery.ts";
+import { rename } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 async function fixture(t: any) {
   const root = await mkdtemp(join(tmpdir(), "panel-backup-")),
     ctx = await createApp(root),
@@ -37,29 +37,84 @@ async function fixture(t: any) {
     .run(id, "test", JSON.stringify(p), Date.now());
   return { ...ctx, id, dir };
 }
-test('persisted restore journal recovers files and metadata after interruption',async t=>{
- const f=await fixture(t),target=join(f.dir,'index.js');await writeFile(target,'before');
- const stage=await mkdtemp(join(f.paths.temp,'restore-')),undo=join(stage,'undo');await mkdir(undo);await writeFile(join(stage,'.panel-temp'),'restore');
- const before=f.store.db.prepare('SELECT * FROM projects WHERE id=?').get(f.id)!;
- await beginJournal(stage,{ids:[f.id],projects:[before],settings:[],restoreSettings:false,settingKeys:[]});
- const old=join(undo,'0');await recordChange(stage,{type:'file',target,old});await rename(target,old);await writeFile(target,'partially restored');
- f.store.db.prepare("UPDATE projects SET status='failed' WHERE id=?").run(f.id);
- await f.backups.recoverPending();
- assert.equal(await readFile(target,'utf8'),'before');
- assert.equal(f.store.db.prepare('SELECT status FROM projects WHERE id=?').get(f.id)?.status,'stopped');
- await assert.rejects(()=>stat(stage));
+test("persisted restore journal recovers files and metadata after interruption", async (t) => {
+  const f = await fixture(t),
+    target = join(f.dir, "index.js");
+  await writeFile(target, "before");
+  const stage = await mkdtemp(join(f.paths.temp, "restore-")),
+    undo = join(stage, "undo");
+  await mkdir(undo);
+  await writeFile(join(stage, ".panel-temp"), "restore");
+  const before = f.store.db
+    .prepare("SELECT * FROM projects WHERE id=?")
+    .get(f.id)!;
+  await beginJournal(stage, {
+    ids: [f.id],
+    projects: [before],
+    settings: [],
+    restoreSettings: false,
+    settingKeys: [],
+  });
+  const old = join(undo, "0");
+  await recordChange(stage, { type: "file", target, old });
+  await rename(target, old);
+  await writeFile(target, "partially restored");
+  f.store.db
+    .prepare("UPDATE projects SET status='failed' WHERE id=?")
+    .run(f.id);
+  await f.backups.recoverPending();
+  assert.equal(await readFile(target, "utf8"), "before");
+  assert.equal(
+    f.store.db.prepare("SELECT status FROM projects WHERE id=?").get(f.id)
+      ?.status,
+    "stopped",
+  );
+  await assert.rejects(() => stat(stage));
 });
-test('standalone SQLite restore and failed Telegram transfer preserve data and remove temporary archives',async t=>{
- const f=await fixture(t),database=join(f.dir,'app.sqlite');
- let db=new DatabaseSync(database);db.exec("CREATE TABLE items(value TEXT);INSERT INTO items VALUES('before')");db.close();
- const original=await readFile(database);db=new DatabaseSync(database);db.exec("UPDATE items SET value='after'");db.close();
- const token=await f.backups.prepareDatabase(f.id,'app.sqlite',original);
- await f.backups.restore({token,code:[],configuration:[],databases:[{projectId:f.id,path:'app.sqlite'}],settings:false,confirm:true},false);
- db=new DatabaseSync(database);assert.equal(db.prepare('SELECT value FROM items').get()?.value,'before');db.close();
- f.telegram.config={token:'123456:abcdefghijklmnopqrstuvwx',chatId:'11',allowedIds:[7],enabled:false,retention:0};
- f.telegram.fetcher=(async()=>new Response(JSON.stringify({ok:false}),{status:400})) as typeof fetch;
- await assert.rejects(()=>f.telegram.hooks!.send(f.telegram.config!,async()=>({})),/telegramRequestFailed/);
- assert.deepEqual((await readdir(f.paths.temp)).filter(name=>name.startsWith('backup-')),[]);
+test("standalone SQLite restore and failed Telegram transfer preserve data and remove temporary archives", async (t) => {
+  const f = await fixture(t),
+    database = join(f.dir, "app.sqlite");
+  let db = new DatabaseSync(database);
+  db.exec("CREATE TABLE items(value TEXT);INSERT INTO items VALUES('before')");
+  db.close();
+  const original = await readFile(database);
+  db = new DatabaseSync(database);
+  db.exec("UPDATE items SET value='after'");
+  db.close();
+  const token = await f.backups.prepareDatabase(f.id, "app.sqlite", original);
+  await f.backups.restore(
+    {
+      token,
+      code: [],
+      configuration: [],
+      databases: [{ projectId: f.id, path: "app.sqlite" }],
+      settings: false,
+      confirm: true,
+    },
+    false,
+  );
+  db = new DatabaseSync(database);
+  assert.equal(db.prepare("SELECT value FROM items").get()?.value, "before");
+  db.close();
+  f.telegram.config = {
+    token: "123456:abcdefghijklmnopqrstuvwx",
+    chatId: "11",
+    allowedIds: [7],
+    enabled: false,
+    retention: 0,
+  };
+  f.telegram.fetcher = (async () =>
+    new Response(JSON.stringify({ ok: false }), {
+      status: 400,
+    })) as typeof fetch;
+  await assert.rejects(
+    () => f.telegram.hooks!.send(f.telegram.config!, async () => ({})),
+    /telegramRequestFailed/,
+  );
+  assert.deepEqual(
+    (await readdir(f.paths.temp)).filter((name) => name.startsWith("backup-")),
+    [],
+  );
 });
 test("selective restore separates code, environment and SQLite; transferred ZIP is removed", async (t) => {
   const f = await fixture(t);

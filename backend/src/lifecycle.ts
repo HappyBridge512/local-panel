@@ -7,7 +7,7 @@ import { version } from "./config.ts";
 import { AppError } from "./errors.ts";
 import type { BackupService } from "./backups/service.ts";
 import { createReadStream } from "node:fs";
-import {cleanupLater} from './cleanup.ts';
+import { cleanupLater } from "./cleanup.ts";
 export function lifecycle(
   app: FastifyInstance,
   paths: Paths,
@@ -48,7 +48,7 @@ export function lifecycle(
       const artifact = await backups.create(),
         stream = createReadStream(artifact.path);
       stream.on("close", () => {
-        cleanupLater(artifact.cleanup,backups.store);
+        cleanupLater(artifact.cleanup, backups.store);
       });
       return reply.type("application/zip").send(stream);
     }

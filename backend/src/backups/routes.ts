@@ -8,7 +8,7 @@ import type {
   TelegramConfig,
 } from "../integrations/telegram.ts";
 import { AppError } from "../errors.ts";
-import {cleanupLater} from '../cleanup.ts';
+import { cleanupLater } from "../cleanup.ts";
 export async function backupRoutes(
   app: FastifyInstance,
   service: BackupService,
@@ -146,7 +146,7 @@ export async function backupRoutes(
     const artifact = await service.create(projectIds),
       stream = createReadStream(artifact.path);
     stream.on("close", () => {
-      cleanupLater(artifact.cleanup,store);
+      cleanupLater(artifact.cleanup, store);
     });
     reply.header(
       "Content-Disposition",
@@ -172,12 +172,39 @@ export async function backupRoutes(
   app.post("/api/backups/restore", async (req) =>
     service.restore(selectionSchema.parse(req.body)),
   );
-  app.post('/api/databases/restore',{bodyLimit:24*1024*1024},async req=>{
-    const body=z.object({projectId:z.uuid(),path:z.string().regex(/^[A-Za-z0-9_./-]+\.(sqlite|sqlite3|db)$/),base64:z.string().max(24*1024*1024),confirm:z.literal(true)}).parse(req.body);
-    const token=await service.prepareDatabase(body.projectId,body.path,Buffer.from(body.base64,'base64'));
-    try{return await service.restore({token,code:[],configuration:[],databases:[{projectId:body.projectId,path:body.path}],settings:false,confirm:true});}
-    finally{try{await service.discard(token);}catch{}}
-  });
+  app.post(
+    "/api/databases/restore",
+    { bodyLimit: 24 * 1024 * 1024 },
+    async (req) => {
+      const body = z
+        .object({
+          projectId: z.uuid(),
+          path: z.string().regex(/^[A-Za-z0-9_./-]+\.(sqlite|sqlite3|db)$/),
+          base64: z.string().max(24 * 1024 * 1024),
+          confirm: z.literal(true),
+        })
+        .parse(req.body);
+      const token = await service.prepareDatabase(
+        body.projectId,
+        body.path,
+        Buffer.from(body.base64, "base64"),
+      );
+      try {
+        return await service.restore({
+          token,
+          code: [],
+          configuration: [],
+          databases: [{ projectId: body.projectId, path: body.path }],
+          settings: false,
+          confirm: true,
+        });
+      } finally {
+        try {
+          await service.discard(token);
+        } catch {}
+      }
+    },
+  );
   app.delete("/api/backups/:token", async (req) => {
     const { token } = z.object({ token: z.uuid() }).parse(req.params);
     await service.discard(token);

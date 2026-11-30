@@ -106,7 +106,62 @@ export default function Databases() {
               {t("downloadBackup")}
             </a>
           )}
-          {path&&<><label className="upload-button">{t('restore')} SQLite<input type="file" accept=".sqlite,.sqlite3,.db" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(!file)return;e.target.value='';if(!window.confirm(t('restoreWarning')))return;void act(async()=>{if(file.size>16*1024*1024)throw new Error('archiveTooLarge');const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});await api('/databases/restore','POST',{projectId,path,base64,confirm:true});setResult(null);await load();});}}/></label><button disabled={busy} onClick={()=>{if(window.confirm(t('deleteConfirm')+' '+path))void act(async()=>{await api('/databases','DELETE',{projectId,path,confirm:true});setResult(null);await load();});}}>{t('delete')}</button></>}
+          {path && (
+            <>
+              <label className="upload-button">
+                {t("restore")} SQLite
+                <input
+                  type="file"
+                  accept=".sqlite,.sqlite3,.db"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    e.target.value = "";
+                    if (!window.confirm(t("restoreWarning"))) return;
+                    void act(async () => {
+                      if (file.size > 16 * 1024 * 1024)
+                        throw new Error("archiveTooLarge");
+                      const base64 = await new Promise<string>(
+                        (resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onload = () =>
+                            resolve(String(reader.result).split(",")[1]);
+                          reader.onerror = reject;
+                          reader.readAsDataURL(file);
+                        },
+                      );
+                      await api("/databases/restore", "POST", {
+                        projectId,
+                        path,
+                        base64,
+                        confirm: true,
+                      });
+                      setResult(null);
+                      await load();
+                    });
+                  }}
+                />
+              </label>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(t("deleteConfirm") + " " + path))
+                    void act(async () => {
+                      await api("/databases", "DELETE", {
+                        projectId,
+                        path,
+                        confirm: true,
+                      });
+                      setResult(null);
+                      await load();
+                    });
+                }}
+              >
+                {t("delete")}
+              </button>
+            </>
+          )}
         </div>
       </section>
       {path && (

@@ -20,7 +20,13 @@ import { AppError } from "../errors.ts";
 import { safePath } from "../paths.ts";
 import { extractZip } from "../archive.ts";
 import { templates } from "./templates.ts";
-import { project, allProjects, projectTables, projectSchema, commandSchema } from "./model.ts";
+import {
+  project,
+  allProjects,
+  projectTables,
+  projectSchema,
+  commandSchema,
+} from "./model.ts";
 import { ProcessManager } from "./manager.ts";
 import { runCommand, resolveCommand } from "./commands.ts";
 import { appendLog } from "./logs.ts";
@@ -85,7 +91,7 @@ export async function projectRoutes(
           .max(24 * 1024 * 1024)
           .optional(),
         port: projectSchema.shape.port,
-        type: z.enum(['node','python','static','custom']).optional(),
+        type: z.enum(["node", "python", "static", "custom"]).optional(),
         command: projectSchema.shape.command.optional(),
         dependencies: commandSchema.nullable().optional(),
       })

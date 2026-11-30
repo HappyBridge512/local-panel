@@ -17,7 +17,10 @@ export function Projects() {
   const [view, setView] = useState(
     localStorage.getItem("projectsView") || "cards",
   );
-  const suggestedPort=Array.from({length:570},(_,i)=>8000+i*100).find(port=>!projects.some(p=>p.port===port))||8000;
+  const suggestedPort =
+    Array.from({ length: 570 }, (_, i) => 8000 + i * 100).find(
+      (port) => !projects.some((p) => p.port === port),
+    ) || 8000;
   const load = async () => {
     setProjects(await api("/projects"));
   };
@@ -148,7 +151,16 @@ export function Projects() {
                   min={1024}
                   max={65535}
                   placeholder="8000"
-                  defaultValue={['python','telegram-python','telegram-node','empty'].includes(template)?'':suggestedPort}
+                  defaultValue={
+                    [
+                      "python",
+                      "telegram-python",
+                      "telegram-node",
+                      "empty",
+                    ].includes(template)
+                      ? ""
+                      : suggestedPort
+                  }
                 />
               </Field>
               {source === "git" && (

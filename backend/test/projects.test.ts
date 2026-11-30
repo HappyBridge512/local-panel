@@ -135,11 +135,17 @@ test("Python project runs in its own virtual environment", async (t) => {
   assert.equal((await f.ctx.manager.status(id)).status, "running");
   await f.ctx.manager.action(id, "stop");
 });
-test('autostart resumes management without duplicating a running process',async t=>{
- const f=await fixture(t),{id}=await f.add('auto','setInterval(()=>{},1000)',{autostart:true});
- await f.ctx.manager.autostart();const before=await f.ctx.manager.status(id);assert.ok(before.pid);
- await f.reopen();await f.ctx.manager.autostart();
- assert.equal((await f.ctx.manager.status(id)).pid,before.pid);
+test("autostart resumes management without duplicating a running process", async (t) => {
+  const f = await fixture(t),
+    { id } = await f.add("auto", "setInterval(()=>{},1000)", {
+      autostart: true,
+    });
+  await f.ctx.manager.autostart();
+  const before = await f.ctx.manager.status(id);
+  assert.ok(before.pid);
+  await f.reopen();
+  await f.ctx.manager.autostart();
+  assert.equal((await f.ctx.manager.status(id)).pid, before.pid);
 });
 test("ZIP validates CRC and rejects symlinks and traversal", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "panel-zip-"));
@@ -167,8 +173,20 @@ test("ZIP validates CRC and rejects symlinks and traversal", async (t) => {
     () => extractZip(Buffer.concat(parts), other),
     /invalidArchive/,
   );
-  const malicious=new yazl.ZipFile();malicious.addBuffer(Buffer.from('x'),'aa/xx');malicious.end();const raw:Buffer[]=[];for await(const chunk of malicious.outputStream)raw.push(chunk);
-  const traversal=Buffer.concat(raw);for(let offset=traversal.indexOf('aa/xx');offset>=0;offset=traversal.indexOf('aa/xx',offset+5))Buffer.from('../xx').copy(traversal,offset);
-  await assert.rejects(()=>extractZip(traversal,other),/invalidArchive/);
-  const bomb=Buffer.from(bytes);bomb.writeUInt32LE(129*1024*1024,marker+24);await assert.rejects(()=>extractZip(bomb,other),/archiveTooLarge/);
+  const malicious = new yazl.ZipFile();
+  malicious.addBuffer(Buffer.from("x"), "aa/xx");
+  malicious.end();
+  const raw: Buffer[] = [];
+  for await (const chunk of malicious.outputStream) raw.push(chunk);
+  const traversal = Buffer.concat(raw);
+  for (
+    let offset = traversal.indexOf("aa/xx");
+    offset >= 0;
+    offset = traversal.indexOf("aa/xx", offset + 5)
+  )
+    Buffer.from("../xx").copy(traversal, offset);
+  await assert.rejects(() => extractZip(traversal, other), /invalidArchive/);
+  const bomb = Buffer.from(bytes);
+  bomb.writeUInt32LE(129 * 1024 * 1024, marker + 24);
+  await assert.rejects(() => extractZip(bomb, other), /archiveTooLarge/);
 });

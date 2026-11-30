@@ -1,7 +1,7 @@
-import {existsSync} from 'node:fs';
-import {join} from 'node:path';
-import {codeRoot,version} from './config.ts';
-import {AppError} from './errors.ts';
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { codeRoot, version } from "./config.ts";
+import { AppError } from "./errors.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
@@ -28,19 +28,63 @@ export async function systemRoutes(
   paths: Paths,
 ) {
   const monitor = new Monitor(store, paths);
-  app.get('/api/system/about',async()=>({version,updateConfigured:existsSync(join(codeRoot,'.git'))}));
-  app.post('/api/system/updates',async()=>{
-    if(!existsSync(join(codeRoot,'.git')))return {configured:false,current:version,latest:null,refs:[]};
-    try{
-      const {stdout}=await exec('git',['ls-remote','--heads','--tags','origin'],{cwd:codeRoot,timeout:20000,maxBuffer:1024*1024,windowsHide:true,env:{...process.env,GIT_TERMINAL_PROMPT:'0'}});
-      const refs=stdout.trim().split('\n').map(line=>line.split(/\s+/)[1]).filter((r):r is string=>!!r&&!r.endsWith('^{}'));
-      const stable=refs.filter(r=>/^refs\/tags\/v?\d+\.\d+\.\d+$/.test(r)).sort((a,b)=>{const aa=a.replace(/^refs\/tags\/v?/,'').split('.').map(Number),bb=b.replace(/^refs\/tags\/v?/,'').split('.').map(Number);return bb[0]-aa[0]||bb[1]-aa[1]||bb[2]-aa[2];});
-      return {configured:true,current:version,latest:stable[0]?.replace('refs/tags/','')||null,refs:refs.slice(0,100)};
-    }catch{throw new AppError('updateCheckFailed');}
+  app.get("/api/system/about", async () => ({
+    version,
+    updateConfigured: existsSync(join(codeRoot, ".git")),
+  }));
+  app.post("/api/system/updates", async () => {
+    if (!existsSync(join(codeRoot, ".git")))
+      return { configured: false, current: version, latest: null, refs: [] };
+    try {
+      const { stdout } = await exec(
+        "git",
+        ["ls-remote", "--heads", "--tags", "origin"],
+        {
+          cwd: codeRoot,
+          timeout: 20000,
+          maxBuffer: 1024 * 1024,
+          windowsHide: true,
+          env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+        },
+      );
+      const refs = stdout
+        .trim()
+        .split("\n")
+        .map((line) => line.split(/\s+/)[1])
+        .filter((r): r is string => !!r && !r.endsWith("^{}"));
+      const stable = refs
+        .filter((r) => /^refs\/tags\/v?\d+\.\d+\.\d+$/.test(r))
+        .sort((a, b) => {
+          const aa = a
+              .replace(/^refs\/tags\/v?/, "")
+              .split(".")
+              .map(Number),
+            bb = b
+              .replace(/^refs\/tags\/v?/, "")
+              .split(".")
+              .map(Number);
+          return bb[0] - aa[0] || bb[1] - aa[1] || bb[2] - aa[2];
+        });
+      return {
+        configured: true,
+        current: version,
+        latest: stable[0]?.replace("refs/tags/", "") || null,
+        refs: refs.slice(0, 100),
+      };
+    } catch {
+      throw new AppError("updateCheckFailed");
+    }
   });
   app.get("/api/system", async () => {
-    const sample=monitor.latest||await monitor.sample(),address=app.server.address();
-    return {...sample,listenHost:address&&typeof address!=='string'?address.address:process.env.HOST||'0.0.0.0'};
+    const sample = monitor.latest || (await monitor.sample()),
+      address = app.server.address();
+    return {
+      ...sample,
+      listenHost:
+        address && typeof address !== "string"
+          ? address.address
+          : process.env.HOST || "0.0.0.0",
+    };
   });
   app.get("/api/monitor/history", async () =>
     store.db
@@ -113,7 +157,7 @@ export async function systemRoutes(
     language: store.get("language", "uk"),
     sessionMinutes: store.get("sessionMinutes", 60),
     projectsDirectory: paths.projects,
-    panelLogLimitMb: store.get('panelLogLimitMb',2),
+    panelLogLimitMb: store.get("panelLogLimitMb", 2),
   }));
   app.put("/api/settings", async (req) => {
     const body = z
@@ -121,7 +165,12 @@ export async function systemRoutes(
         port: z.number().int().min(1024).max(65535),
         language: z.enum(["uk", "en", "de"]),
         sessionMinutes: z.number().int().min(5).max(1440),
-        panelLogLimitMb:z.number().int().min(1).max(50).default(store.get('panelLogLimitMb',2)),
+        panelLogLimitMb: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .default(store.get("panelLogLimitMb", 2)),
       })
       .parse(req.body);
     store.transaction(() => {

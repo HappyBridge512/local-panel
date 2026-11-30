@@ -29,7 +29,7 @@ This workstation is Windows x64 with Node 24.14.0. There is no connected Android
 - `lifecycle.ts`: exclusive runtime file, local capability-protected control endpoint. Scripts never kill a PID merely because it appears in an old file.
 - Frontend: React Router pages, a common API client, locale dictionary (Ukrainian/English/German), responsive dark/light interface. Production assets served by Fastify.
 
-Phase 2 will separate long-lived project supervisors from the panel HTTP process so panel stop/restart preserves projects. Supervisor identity must include a random capability, not PID alone. Crash restarts must have bounded backoff. Process controls use explicit executable/argv without interpolation.
+Project supervisors are separate processes from the panel HTTP process so panel stop/restart preserves projects. Each supervisor uses a random capability, owns an exclusive runtime file, and applies bounded crash-restart backoff. Process execution uses explicit executable/argv without shell interpolation.
 
 File access will use canonical allowed roots and reject path traversal and symlink escapes. Database tools must exclude the panel database. Archive extraction must reject symlinks, absolute paths, `..`, excessive entry counts and expanded-size limits before applying writes.
 

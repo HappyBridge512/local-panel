@@ -23,7 +23,7 @@ function Editor({
 }) {
   const host = useRef<HTMLDivElement>(null),
     change = useRef(onChange);
-  const instance=useRef<EditorView|null>(null);
+  const instance = useRef<EditorView | null>(null);
   change.current = onChange;
   useEffect(() => {
     const ext = name.split(".").pop(),
@@ -72,10 +72,19 @@ function Editor({
         }),
       ],
     });
-    instance.current=editor;
-    return () => {instance.current=null;editor.destroy();};
+    instance.current = editor;
+    return () => {
+      instance.current = null;
+      editor.destroy();
+    };
   }, [name]);
-  useEffect(()=>{const editor=instance.current;if(editor&&editor.state.doc.toString()!==text)editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:text}});},[text]);
+  useEffect(() => {
+    const editor = instance.current;
+    if (editor && editor.state.doc.toString() !== text)
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: text },
+      });
+  }, [text]);
   return <div className="code-editor" ref={host} />;
 }
 export default function Files({ projectId }: { projectId?: string }) {
@@ -94,10 +103,18 @@ export default function Files({ projectId }: { projectId?: string }) {
   const [image, setImage] = useState("");
   const load = async () => setEntries(await api("/files?" + query()));
   useEffect(() => {
-    setImage('');
+    setImage("");
     load().catch((e) => setError(e.message));
   }, [root, path]);
-  useEffect(()=>{if(!dirty)return;const prevent=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',prevent);return()=>window.removeEventListener('beforeunload',prevent);},[dirty]);
+  useEffect(() => {
+    if (!dirty) return;
+    const prevent = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", prevent);
+    return () => window.removeEventListener("beforeunload", prevent);
+  }, [dirty]);
   useEffect(() => {
     if (!projectId)
       api("/files/roots")
@@ -380,7 +397,25 @@ export default function Files({ projectId }: { projectId?: string }) {
               {file.name}
               {dirty ? " *" : ""}
             </h2>
-            {file.name.endsWith('.json')&&<button disabled={busy} onClick={()=>{try{setFile({...file,text:JSON.stringify(JSON.parse(file.text),null,2)+'\n'});setDirty(true);}catch{setError('invalidInput');}}}>{t('formatJson')}</button>}
+            {file.name.endsWith(".json") && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  try {
+                    setFile({
+                      ...file,
+                      text:
+                        JSON.stringify(JSON.parse(file.text), null, 2) + "\n",
+                    });
+                    setDirty(true);
+                  } catch {
+                    setError("invalidInput");
+                  }
+                }}
+              >
+                {t("formatJson")}
+              </button>
+            )}
             <button
               className="primary"
               disabled={busy || !dirty}

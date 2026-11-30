@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createApp } from "../src/app.ts";
-import {createHash} from 'node:crypto';
+import { createHash } from "node:crypto";
 const origin = { origin: "http://localhost:80" };
 async function fixture(t: any) {
   const root = await mkdtemp(join(tmpdir(), "panel-test-"));
@@ -34,22 +34,67 @@ async function fixture(t: any) {
     });
   return { app, store, setup, login };
 }
-test('Telegram recovery codes are expiring, single-use and revoke previous sessions',async t=>{
- const {app,store,setup,login}=await fixture(t);await setup();const auth=await login();
- const code='ab'.repeat(32);store.set('recovery',{hash:createHash('sha256').update(code).digest('hex'),expires:Date.now()+60000});
- const request=()=>app.inject({method:'POST',url:'/api/auth/recover',headers:origin,payload:{code,password:'recovered-test-password'}});
- assert.equal((await request()).statusCode,200);assert.equal((await request()).statusCode,403);
- assert.equal((await app.inject({url:'/api/auth/me',headers:{cookie:'panel_session='+auth.cookies[0].value}})).statusCode,401);
- store.set('recovery',{hash:createHash('sha256').update(code).digest('hex'),expires:Date.now()-1});assert.equal((await request()).statusCode,403);
+test("Telegram recovery codes are expiring, single-use and revoke previous sessions", async (t) => {
+  const { app, store, setup, login } = await fixture(t);
+  await setup();
+  const auth = await login();
+  const code = "ab".repeat(32);
+  store.set("recovery", {
+    hash: createHash("sha256").update(code).digest("hex"),
+    expires: Date.now() + 60000,
+  });
+  const request = () =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/recover",
+      headers: origin,
+      payload: { code, password: "recovered-test-password" },
+    });
+  assert.equal((await request()).statusCode, 200);
+  assert.equal((await request()).statusCode, 403);
+  assert.equal(
+    (
+      await app.inject({
+        url: "/api/auth/me",
+        headers: { cookie: "panel_session=" + auth.cookies[0].value },
+      })
+    ).statusCode,
+    401,
+  );
+  store.set("recovery", {
+    hash: createHash("sha256").update(code).digest("hex"),
+    expires: Date.now() - 1,
+  });
+  assert.equal((await request()).statusCode, 403);
 });
-test('project template defaults preserve Python venv and dependency commands',async t=>{
- const {app,setup,login}=await fixture(t);await setup();const auth=await login(),headers={...origin,cookie:'panel_session='+auth.cookies[0].value,'x-csrf-token':auth.json().csrf};
- const result=await app.inject({method:'POST',url:'/api/projects',headers,payload:{name:'flask-test',template:'flask',port:null}});
- assert.equal(result.statusCode,200,result.body);
- assert.equal(result.json().type,'python');
- assert.deepEqual(result.json().dependencies,{executable:'python',args:['-m','pip','install','-r','requirements.txt']});
- const existing=await app.inject({method:'POST',url:'/api/projects',headers,payload:{name:'flask-test',template:'flask',port:null}});
- assert.equal(existing.statusCode,409);
+test("project template defaults preserve Python venv and dependency commands", async (t) => {
+  const { app, setup, login } = await fixture(t);
+  await setup();
+  const auth = await login(),
+    headers = {
+      ...origin,
+      cookie: "panel_session=" + auth.cookies[0].value,
+      "x-csrf-token": auth.json().csrf,
+    };
+  const result = await app.inject({
+    method: "POST",
+    url: "/api/projects",
+    headers,
+    payload: { name: "flask-test", template: "flask", port: null },
+  });
+  assert.equal(result.statusCode, 200, result.body);
+  assert.equal(result.json().type, "python");
+  assert.deepEqual(result.json().dependencies, {
+    executable: "python",
+    args: ["-m", "pip", "install", "-r", "requirements.txt"],
+  });
+  const existing = await app.inject({
+    method: "POST",
+    url: "/api/projects",
+    headers,
+    payload: { name: "flask-test", template: "flask", port: null },
+  });
+  assert.equal(existing.statusCode, 409);
 });
 test("setup is one-time, login uses a session cookie, CSRF and logout protect API", async (t) => {
   const { app, setup, login } = await fixture(t);

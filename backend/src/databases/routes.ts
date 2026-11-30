@@ -10,8 +10,8 @@ import type { Paths } from "../config.ts";
 import { project } from "../projects/model.ts";
 import { safePath } from "../paths.ts";
 import { AppError } from "../errors.ts";
-import {cleanupLater} from '../cleanup.ts';
-import type {ProcessManager} from '../projects/manager.ts';
+import { cleanupLater } from "../cleanup.ts";
+import type { ProcessManager } from "../projects/manager.ts";
 export function singleStatement(sql: string) {
   let quote = "",
     comment = "",
@@ -158,11 +158,19 @@ export async function databaseRoutes(
       path = await locate(body.projectId, body.path);
     return execute(path, body.sql);
   });
-  app.delete('/api/databases',async req=>{
-    const body=input.extend({confirm:z.literal(true)}).parse(req.body),target=await locate(body.projectId,body.path),state=await manager.status(body.projectId);
-    if(!['stopped','failed'].includes(state.status))throw new AppError('stopBeforeBackup');
-    await rm(target);for(const suffix of ['-wal','-shm']){const side=await locate(body.projectId,body.path+suffix,true);await rm(side,{force:true});}
-    store.event(body.projectId,'fileChanged');return {ok:true};
+  app.delete("/api/databases", async (req) => {
+    const body = input.extend({ confirm: z.literal(true) }).parse(req.body),
+      target = await locate(body.projectId, body.path),
+      state = await manager.status(body.projectId);
+    if (!["stopped", "failed"].includes(state.status))
+      throw new AppError("stopBeforeBackup");
+    await rm(target);
+    for (const suffix of ["-wal", "-shm"]) {
+      const side = await locate(body.projectId, body.path + suffix, true);
+      await rm(side, { force: true });
+    }
+    store.event(body.projectId, "fileChanged");
+    return { ok: true };
   });
   app.get("/api/databases/backup", async (req, reply) => {
     const body = input.parse(req.query),
@@ -175,7 +183,7 @@ export async function databaseRoutes(
       db.close();
       const stream = createReadStream(target);
       stream.on("close", () => {
-        cleanupLater(()=>rm(stage, { recursive: true, force: true }),store);
+        cleanupLater(() => rm(stage, { recursive: true, force: true }), store);
       });
       reply.header(
         "Content-Disposition",

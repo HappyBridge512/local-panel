@@ -14,7 +14,8 @@
     "start": "node backend/dist/index.js",
     "test": "node --test backend/test/*.test.ts",
     "doctor": "node scripts/doctor.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "browser-check": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",

@@ -8,7 +8,7 @@ fi
 case "$PWD" in /storage/*|/sdcard/*) echo 'Install under Termux HOME, not shared Android storage.' >&2; exit 1;; esac
 umask 077
 pkg install -y nodejs-lts npm git python python-pip python-ensurepip-wheels openssh bash clang make pkg-config
-node -e 'if(Number(process.versions.node.split(".")[0])<24)process.exit(1);require("node:sqlite")'
+node -e 'const [major,minor]=process.versions.node.split(".").map(Number);if(major<24||(major===24&&minor<13))process.exit(1);require("node:sqlite")'
 npm ci
 npm run doctor
 npm run check

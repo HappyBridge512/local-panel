@@ -54,11 +54,35 @@ export function Dashboard() {
   };
   const running = projects.filter((p) => p.runtime.status === "running").length,
     failed = projects.filter((p) => p.runtime.status === "failed").length;
-  const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(system?.listenHost);
-  const lan = loopback?[]:Object.entries(system?.interfaces || {})
-    .flatMap(([name,list])=>(list as any[]).filter(i=>!i.internal&&i.family==='IPv4').map(i=>({name,address:i.address})))
-    .sort((a,b)=>{const score=(i:{name:string;address:string})=>(/virtual|vethernet|docker|vbox|wsl|tun|tap|radmin|tailscale/i.test(i.name)?-100:0)+(/^192\.168\./.test(i.address)?30:/^10\./.test(i.address)?20:/^172\.(1[6-9]|2\d|3[01])\./.test(i.address)?10:0);return score(b)-score(a);})
-    .slice(0,1).map(i=>'http://'+i.address+':'+(location.port||'80'));
+  const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+    system?.listenHost,
+  );
+  const lan = loopback
+    ? []
+    : Object.entries(system?.interfaces || {})
+        .flatMap(([name, list]) =>
+          (list as any[])
+            .filter((i) => !i.internal && i.family === "IPv4")
+            .map((i) => ({ name, address: i.address })),
+        )
+        .sort((a, b) => {
+          const score = (i: { name: string; address: string }) =>
+            (/virtual|vethernet|docker|vbox|wsl|tun|tap|radmin|tailscale/i.test(
+              i.name,
+            )
+              ? -100
+              : 0) +
+            (/^192\.168\./.test(i.address)
+              ? 30
+              : /^10\./.test(i.address)
+                ? 20
+                : /^172\.(1[6-9]|2\d|3[01])\./.test(i.address)
+                  ? 10
+                  : 0);
+          return score(b) - score(a);
+        })
+        .slice(0, 1)
+        .map((i) => "http://" + i.address + ":" + (location.port || "80"));
   const metrics = [
     {
       name: "cpu",
@@ -149,7 +173,7 @@ export function Dashboard() {
               </div>
             ))
           ) : (
-            <small>{t(loopback?'localOnly':'lanUnavailable')}</small>
+            <small>{t(loopback ? "localOnly" : "lanUnavailable")}</small>
           )}
         </div>
       </section>
@@ -217,7 +241,7 @@ export function Dashboard() {
                       </Link>
                       <small className="block mt-1">{p.type}</small>
                     </td>
-                    <td data-label={t('projectPort')}>
+                    <td data-label={t("projectPort")}>
                       <code>{p.port || "—"}</code>
                     </td>
                     <td>

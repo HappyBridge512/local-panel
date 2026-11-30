@@ -8,7 +8,8 @@ export function Settings() {
   const [settings, setSettings] = useState<any>(null),
     [sessions, setSessions] = useState<any[]>([]),
     [dependencies, setDependencies] = useState<any>({});
-  const [about,setAbout]=useState<any>(null),[updates,setUpdates]=useState<any>(null);
+  const [about, setAbout] = useState<any>(null),
+    [updates, setUpdates] = useState<any>(null);
   const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -24,7 +25,9 @@ export function Settings() {
         setDependencies(d);
       })
       .catch((e) => setError(e.message));
-    api('/system/about').then(setAbout).catch(e=>setError(e.message));
+    api("/system/about")
+      .then(setAbout)
+      .catch((e) => setError(e.message));
   }, []);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -46,7 +49,13 @@ export function Settings() {
           Telegram
         </Link>
       </header>
-      <div className="button-row mb-6">{['notifications','network','monitoring','ngrok'].map(name=><Link className="shortcut-link" key={name} to={'/'+name}>{t(name)}</Link>)}</div>
+      <div className="button-row mb-6">
+        {["notifications", "network", "monitoring", "ngrok"].map((name) => (
+          <Link className="shortcut-link" key={name} to={"/" + name}>
+            {t(name)}
+          </Link>
+        ))}
+      </div>
       <Notice error={error} message={message} />
       <div className="settings-grid">
         <section className="panel">
@@ -60,7 +69,7 @@ export function Settings() {
                     port: Number(settings.port),
                     language,
                     sessionMinutes: Number(settings.sessionMinutes),
-                    panelLogLimitMb:Number(settings.panelLogLimitMb),
+                    panelLogLimitMb: Number(settings.panelLogLimitMb),
                   });
                   setMessage("saved");
                 });
@@ -108,7 +117,21 @@ export function Settings() {
               <Field label="projectsDirectory">
                 <code className="path">{settings.projectsDirectory}</code>
               </Field>
-              <Field label="panelLogLimitMb"><input type="number" min={1} max={50} required value={settings.panelLogLimitMb} onChange={e=>setSettings({...settings,panelLogLimitMb:e.target.value})}/></Field>
+              <Field label="panelLogLimitMb">
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  required
+                  value={settings.panelLogLimitMb}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      panelLogLimitMb: e.target.value,
+                    })
+                  }
+                />
+              </Field>
               <button className="primary" disabled={busy}>
                 {t("save")}
               </button>
@@ -192,7 +215,33 @@ export function Settings() {
             ))}
           </dl>
         </section>
-        <section className="panel"><h2>{t('updates')}</h2><p>{t('currentVersion')}: <code>{about?.version||'—'}</code></p><p>{t(about?.updateConfigured?'updateHint':'noUpdateRepository')}</p><button disabled={busy} onClick={()=>void act(async()=>{const result=await api('/system/updates','POST');setUpdates(result);if(!result.configured)setMessage('noUpdateRepository');})}>{t('fetchUpdates')}</button>{updates?.configured&&<p className="mt-4">{t('latestVersion')}: <code>{updates.latest||t('unavailable')}</code></p>}</section>
+        <section className="panel">
+          <h2>{t("updates")}</h2>
+          <p>
+            {t("currentVersion")}: <code>{about?.version || "—"}</code>
+          </p>
+          <p>
+            {t(about?.updateConfigured ? "updateHint" : "noUpdateRepository")}
+          </p>
+          <button
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                const result = await api("/system/updates", "POST");
+                setUpdates(result);
+                if (!result.configured) setMessage("noUpdateRepository");
+              })
+            }
+          >
+            {t("fetchUpdates")}
+          </button>
+          {updates?.configured && (
+            <p className="mt-4">
+              {t("latestVersion")}:{" "}
+              <code>{updates.latest || t("unavailable")}</code>
+            </p>
+          )}
+        </section>
       </div>
     </>
   );
