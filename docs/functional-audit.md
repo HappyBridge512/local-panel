@@ -87,8 +87,12 @@ Telegram, ngrok credentials/API port, notification channels, account security
 and system information. Operational pages keep their status and actions.
 Project configuration remains scoped to its project.
 
-Settings has consistent section navigation, single-column mobile forms and
-feedback beside the form being saved. Integration forms identify Telegram
+Settings has seven separate tabs: exactly one panel is visible at a time.
+The URL hash preserves the active tab across reload and browser Back/Forward;
+nested Telegram, ngrok and schedule links select their parent tab. Tabs support
+arrow keys and Home/End, and switching tabs preserves unsaved form values.
+Single-column mobile forms show feedback beside the form being saved.
+Integration forms identify Telegram
 and ngrok separately. The former Telegram settings URL redirects to its
 section. Local backup retention has a distinct label from Telegram retention.
 
@@ -114,6 +118,11 @@ Files touched for this UX work:
 
 ## Verification snapshot
 
+- Settings tabs follow-up: build and the focused browser check passed. All seven
+  tabs, one visible panel, draft retention, URL reload/history, keyboard controls
+  and nested links are checked, with layouts at 360/393/430/768/1440 px. Current
+  desktop/mobile Settings screenshots show the selected tab instead of a long
+  page containing every section.
 - Scheduled backup follow-up (2026-12-01): a persisted schedule selects projects
   and an interval of 1–168 hours under Settings → Backup retention. It defaults
   to disabled. The panel-owned timer runs only with the panel process, attempts

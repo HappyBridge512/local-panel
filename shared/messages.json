@@ -1,4 +1,6 @@
 {
+  "projectNameHint": ["1–48 символів: латинські літери, цифри, дефіс або _. Починайте з літери; великі літери дозволені.", "1–48 characters: Latin letters, digits, hyphen or _. Start with a letter; uppercase is allowed.", "1–48 Zeichen: lateinische Buchstaben, Ziffern, Bindestrich oder _. Mit einem Buchstaben beginnen; Großbuchstaben sind erlaubt."],
+  "projectNameInvalid": ["Перевірте назву проєкту: 1–48 латинських літер, цифр, дефісів або _. Перший символ — літера.", "Check the project name: 1–48 Latin letters, digits, hyphens or _. The first character must be a letter.", "Projektnamen prüfen: 1–48 lateinische Buchstaben, Ziffern, Bindestriche oder _. Das erste Zeichen muss ein Buchstabe sein."],
   "backupSchedule": [
     "Автоматичне резервування",
     "Scheduled backups",

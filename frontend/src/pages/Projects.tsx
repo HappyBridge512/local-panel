@@ -180,11 +180,14 @@ export function Projects() {
                 <Field label="projectName">
                   <input
                     name="name"
-                    pattern="[a-z][a-z0-9-]{0,47}"
+                    pattern={"[A-Za-z][A-Za-z0-9_\\-]{0,47}"}
+                    title={t("projectNameHint")}
+                    aria-describedby="new-project-name-hint"
                     maxLength={48}
                     placeholder="my-project"
                     required
                   />
+                  <small id="new-project-name-hint">{t("projectNameHint")}</small>
                 </Field>
                 <Field label="projectPort">
                   <input

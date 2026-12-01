@@ -43,8 +43,49 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(base + "/settings");
-  await page.locator("#telegram input[name=token]").waitFor();
-  await page.locator("#ngrok-settings input[name=apiPort]").waitFor();
+  await page.locator("#general").waitFor();
+  const sections = [
+    "general",
+    "security",
+    "monitoringSettings",
+    "backupSettings",
+    "integrations",
+    "notificationRules",
+    "system",
+  ];
+  const tab = async (id) => {
+    await page.locator("#settings-tab-" + id).click();
+    await page.locator("#" + id).waitFor();
+    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    assert.equal(
+      await page
+        .getByRole("tab", { selected: true })
+        .getAttribute("aria-controls"),
+      id,
+    );
+  };
+  await page.locator("#general input[type=number]").nth(1).fill("75");
+  await tab("security");
+  await tab("general");
+  assert.equal(
+    await page.locator("#general input[type=number]").nth(1).inputValue(),
+    "75",
+    "Switching tabs preserves unsaved input",
+  );
+  await page.locator("#settings-tab-general").press("End");
+  assert.equal(
+    await page
+      .getByRole("tab", { selected: true })
+      .getAttribute("aria-controls"),
+    "system",
+  );
+  await page.locator("#settings-tab-system").press("Home");
+  await tab("security");
+  await tab("monitoringSettings");
+  await page.goBack();
+  await page.locator("#security").waitFor();
+  await page.goForward();
+  await page.locator("#monitoringSettings").waitFor();
 
   const save = async (section, endpoint) => {
     const response = page.waitForResponse(
@@ -63,6 +104,7 @@ try {
   assert.equal(store.get("monitorSeconds"), 12);
   assert.equal(store.get("historySamples"), 600);
 
+  await tab("backupSettings");
   await page.locator("#backupSettings > .settings-inline-form input").fill("8");
   await save("#backupSettings", "/backups/local/retention");
   assert.equal(store.get("localBackupRetention"), 8);
@@ -75,6 +117,7 @@ try {
   assert.equal(store.get("backupSchedule").enabled, true);
   assert.deepEqual(store.get("backupSchedule").projectIds, [projectId]);
 
+  await tab("integrations");
   await page
     .locator("#ngrok-settings input[name=token]")
     .fill("settings-qa-test-token");
@@ -86,6 +129,7 @@ try {
   assert.equal(config.agent.web_addr, "127.0.0.1:4041");
   assert.equal(config.agent.authtoken, "settings-qa-test-token");
 
+  await tab("notificationRules");
   const rules = await (
     await context.request.get(base + "/api/notifications/rules")
   ).json();
@@ -101,7 +145,9 @@ try {
   );
 
   await page.reload();
-  await page.locator("#ngrok-settings input[name=apiPort]").waitFor();
+  await page.locator("#notificationRules").waitFor();
+  assert.equal(await page.getByRole("tabpanel").count(), 1);
+  await tab("backupSettings");
   assert.equal(
     await page
       .locator("#backupSettings > .settings-inline-form input")
@@ -121,10 +167,12 @@ try {
       .isChecked(),
     true,
   );
+  await tab("monitoringSettings");
   assert.equal(
     await page.locator("#monitoringSettings input").first().inputValue(),
     "12",
   );
+  await tab("integrations");
   assert.equal(
     await page.locator("#ngrok-settings input[name=apiPort]").inputValue(),
     "4041",
@@ -133,6 +181,17 @@ try {
   for (const width of [1440, 768, 430, 393, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(200); // Let the responsive sidebar transition finish.
+    for (const section of sections) {
+      await tab(section);
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+        section + " overflow at " + width,
+      );
+    }
+    await tab("general");
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
@@ -159,6 +218,26 @@ try {
   await page.goto(base + "/settings/telegram");
   await page.waitForURL(base + "/settings#telegram");
   await page.locator("#telegram input[name=token]").waitFor();
+  assert.equal(
+    await page
+      .getByRole("tab", { selected: true })
+      .getAttribute("aria-controls"),
+    "integrations",
+  );
+  for (const [hash, section] of [
+    ["ngrok-settings", "integrations"],
+    ["backupSchedule", "backupSettings"],
+  ]) {
+    await page.goto(base + "/settings#" + hash);
+    await page.locator("#" + hash).waitFor();
+    assert.equal(
+      await page
+        .getByRole("tab", { selected: true })
+        .getAttribute("aria-controls"),
+      section,
+    );
+    assert.equal(await page.getByRole("tabpanel").count(), 1);
+  }
   for (const route of ["/monitoring", "/notifications", "/ngrok"]) {
     await page.goto(base + route);
     await page.locator("main h1").waitFor();
@@ -171,7 +250,7 @@ try {
   assert.equal(await page.locator('aside a[href="/files"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: real API persistence for monitoring, backup retention and schedule, ngrok config and notification rules; Settings reload, theme, legacy Telegram link, removed /files; layouts at 360/393/430/768/1440px.",
+    "PASS: seven exclusive Settings tabs, URL/reload/back/forward, keyboard navigation, unsaved input, nested links, real API saves; removed /files; tab layouts at 360/393/430/768/1440px.",
   );
 } finally {
   await browser?.close();

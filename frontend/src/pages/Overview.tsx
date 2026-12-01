@@ -255,7 +255,7 @@ export function Dashboard() {
           </div>
         )}
       </section>
-      <div className="dashboard-grid mt-6">
+      <div className="dashboard-grid dashboard-summary mt-6">
         <section className="panel">
           <div className="section-head">
             <h2>{t("monitoring")}</h2>
@@ -272,7 +272,7 @@ export function Dashboard() {
             values={history.map((h) => h.cpu)}
             max={100}
           />
-          <div className="chart-heading mt-6">
+          <div className="chart-heading mt-4">
             <span>{t("memory")}</span>
             <small>
               {system?.totalMemory ? bytes(system.totalMemory) : "—"}
@@ -288,6 +288,7 @@ export function Dashboard() {
         </section>
         <section className="panel">
           <h2>{t("recent")}</h2>
+          <div className="overview-events" role="region" aria-label={t("recent")} tabIndex={0}>
           {events.slice(0, 7).map((e) => (
             <div className="event" key={e.id}>
               <span className={"event-dot " + e.level} />
@@ -303,7 +304,8 @@ export function Dashboard() {
             </div>
           ))}
           {!events.length && <p>{t("noEvents")}</p>}
-          <div className="quiet-box">
+          </div>
+          <div className="overview-uptime">
             {t("uptime")}:{" "}
             <code>
               {system

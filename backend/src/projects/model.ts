@@ -6,7 +6,7 @@ export const commandSchema = z.object({
   args: z.array(z.string().max(4096)).max(100).default([]),
 });
 export const projectSchema = z.object({
-  name: z.string().regex(/^[a-z][a-z0-9-]{0,47}$/),
+  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,47}$/),
   type: z.enum(["node", "python", "static", "custom"]).default("node"),
   command: commandSchema,
   dependencies: commandSchema.nullable().default(null),

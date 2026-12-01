@@ -2,14 +2,44 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Field, LanguagePicker, Notice } from "../components";
 import { useLocale } from "../context";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Integrations, { NgrokSettings } from "./Integrations";
 import { NotificationSettings } from "./Notifications";
 import { BackupScheduleSettings } from "./BackupScheduleSettings";
 
+const sections = [
+  "general",
+  "security",
+  "monitoringSettings",
+  "backupSettings",
+  "integrations",
+  "notificationRules",
+  "system",
+] as const;
+type Section = (typeof sections)[number];
+const nestedSections: Record<string, Section> = {
+  telegram: "integrations",
+  "ngrok-settings": "integrations",
+  backupSchedule: "backupSettings",
+};
+
 export function Settings() {
   const { t, language } = useLocale();
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const fragment = hash.slice(1);
+  const selected: Section = sections.includes(fragment as Section)
+    ? (fragment as Section)
+    : nestedSections[fragment] || "general";
+  const selectTab = (section: Section) =>
+    navigate({ hash: "#" + section }, { preventScrollReset: true });
+  const panel = (section: Section) => ({
+    id: section,
+    role: "tabpanel",
+    "aria-labelledby": "settings-tab-" + section,
+    hidden: selected !== section,
+    tabIndex: 0,
+  });
   const [settings, setSettings] = useState<any>(null);
   const [monitor, setMonitor] = useState<any>(null);
   const [retention, setRetention] = useState(10);
@@ -50,12 +80,12 @@ export function Settings() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !hash) return;
+    if (!ready || !nestedSections[fragment]) return;
     const frame = requestAnimationFrame(() =>
-      document.getElementById(hash.slice(1))?.scrollIntoView(),
+      document.getElementById(fragment)?.scrollIntoView(),
     );
     return () => cancelAnimationFrame(frame);
-  }, [ready, hash]);
+  }, [ready, fragment]);
 
   const act = async (section: string, fn: () => Promise<void>) => {
     setFeedbackSection(section);
@@ -80,21 +110,44 @@ export function Settings() {
         </div>
       </header>
       {!feedbackSection && <Notice error={error} message={message} />}
-      <nav className="settings-nav" aria-label={t("settingsSections")}>
-        {[
-          "general",
-          "security",
-          "monitoringSettings",
-          "backupSettings",
-          "integrations",
-          "notificationRules",
-          "system",
-        ].map((section) => (
-          <a key={section} href={`#${section}`}>
+      <div
+        className="settings-nav"
+        role="tablist"
+        aria-label={t("settingsSections")}
+      >
+        {sections.map((section, index) => (
+          <button
+            key={section}
+            type="button"
+            role="tab"
+            id={"settings-tab-" + section}
+            aria-controls={section}
+            aria-selected={selected === section}
+            tabIndex={selected === section ? 0 : -1}
+            onClick={() => selectTab(section)}
+            onKeyDown={(event) => {
+              const next =
+                event.key === "ArrowRight"
+                  ? (index + 1) % sections.length
+                  : event.key === "ArrowLeft"
+                    ? (index - 1 + sections.length) % sections.length
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? sections.length - 1
+                        : -1;
+              if (next < 0) return;
+              event.preventDefault();
+              selectTab(sections[next]);
+              document
+                .getElementById("settings-tab-" + sections[next])
+                ?.focus();
+            }}
+          >
             {t(section)}
-          </a>
+          </button>
         ))}
-      </nav>
+      </div>
 
       {!settings || !monitor ? (
         <p className="settings-loading">
@@ -102,7 +155,7 @@ export function Settings() {
         </p>
       ) : (
         <div className="settings-page">
-          <section className="panel settings-section" id="general">
+          <section className="panel settings-section" {...panel("general")}>
             <header>
               <h2>{t("general")}</h2>
               <p>{t("generalSettingsHint")}</p>
@@ -198,7 +251,7 @@ export function Settings() {
             )}
           </section>
 
-          <section className="panel settings-section" id="security">
+          <section className="panel settings-section" {...panel("security")}>
             <header>
               <h2>{t("security")}</h2>
               <p>{t("credentialsHint")}</p>
@@ -279,7 +332,10 @@ export function Settings() {
             )}
           </section>
 
-          <section className="panel settings-section" id="monitoringSettings">
+          <section
+            className="panel settings-section"
+            {...panel("monitoringSettings")}
+          >
             <header>
               <h2>{t("monitoringSettings")}</h2>
               <p>{t("monitoringSettingsHint")}</p>
@@ -329,7 +385,10 @@ export function Settings() {
             )}
           </section>
 
-          <section className="panel settings-section" id="backupSettings">
+          <section
+            className="panel settings-section"
+            {...panel("backupSettings")}
+          >
             <header>
               <h2>{t("backupSettings")}</h2>
               <p>{t("backupSettingsHint")}</p>
@@ -368,7 +427,10 @@ export function Settings() {
             <BackupScheduleSettings />
           </section>
 
-          <section className="panel settings-section" id="integrations">
+          <section
+            className="panel settings-section"
+            {...panel("integrations")}
+          >
             <header>
               <h2>{t("integrations")}</h2>
               <p>{t("integrationsSettingsHint")}</p>
@@ -377,11 +439,14 @@ export function Settings() {
             <NgrokSettings />
           </section>
 
-          <section className="panel settings-section" id="notificationRules">
+          <section
+            className="panel settings-section"
+            {...panel("notificationRules")}
+          >
             <NotificationSettings />
           </section>
 
-          <section className="panel settings-section" id="system">
+          <section className="panel settings-section" {...panel("system")}>
             <header>
               <h2>{t("system")}</h2>
               <p>{t("systemSettingsHint")}</p>
