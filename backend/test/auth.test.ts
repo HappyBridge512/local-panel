@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createApp } from "../src/app.ts";
@@ -35,6 +35,56 @@ async function fixture(t: any) {
     });
   return { app, store, root, setup, login };
 }
+test("project names accept repository casing and underscores without accepting path syntax", async (t) => {
+  const { app, root, setup, login } = await fixture(t);
+  await setup();
+  const auth = await login();
+  const headers = {
+    ...origin,
+    cookie: "panel_session=" + auth.cookies[0].value,
+    "x-csrf-token": auth.json().csrf,
+  };
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/projects",
+    headers,
+    payload: { name: "SilentChat", template: "empty", port: null },
+  });
+  assert.equal(created.statusCode, 200, created.body);
+  assert.equal(created.json().name, "SilentChat");
+  assert.match(
+    await readFile(join(root, "projects/SilentChat/README.md"), "utf8"),
+    /New project/,
+  );
+  const renamed = await app.inject({
+    method: "PATCH",
+    url: "/api/projects/" + created.json().id + "/name",
+    headers,
+    payload: { name: "SilentChat_API" },
+  });
+  assert.equal(renamed.statusCode, 200, renamed.body);
+  assert.equal(renamed.json().name, "SilentChat_API");
+  for (const name of [
+    "../escape",
+    "a/b",
+    "a\\b",
+    "a:b",
+    "two words",
+    "-name",
+    "a".repeat(49),
+  ]) {
+    const invalid = await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      headers,
+      payload: { name, template: "empty" },
+    });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(invalid.json().error, "projectNameInvalid");
+    assert.deepEqual(invalid.json().fields, ["name"]);
+  }
+});
+
 test("Telegram recovery codes are expiring, single-use and revoke previous sessions", async (t) => {
   const { app, store, root, setup, login } = await fixture(t);
   await setup();

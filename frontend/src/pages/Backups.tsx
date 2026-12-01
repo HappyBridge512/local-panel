@@ -70,10 +70,10 @@ export default function Backups() {
         </Link>
       </header>
       <Notice error={error} message={message} />
-      <Notice message="backupSecretsWarning" />
+      <Notice message="backupSecretsWarning" tone="warning" />
       <section className="panel">
         <h2>{t("createBackup")}</h2>
-        <p>{t("backupScope")}</p>
+        <p className="section-note">{t("backupScope")}</p>
         <div className="project-selection">
           {projects.map((p) => (
             <label className="checkbox" key={p.id}>
@@ -271,7 +271,7 @@ export default function Backups() {
               />
               {t("panelSettingsRestore")}
             </label>
-            <Notice message="restoreWarning" />
+            <Notice message="restoreWarning" tone="warning" />
             <div className="button-row">
               <button
                 disabled={
@@ -281,7 +281,7 @@ export default function Backups() {
                     !databases.length &&
                     !settings)
                 }
-                className="primary"
+                className="danger"
                 onClick={() => {
                   if (window.confirm(t("restoreWarning")))
                     void act(async () => {
@@ -327,6 +327,7 @@ export default function Backups() {
           <div className="session" key={a.id}>
             <span>{new Date(a.time).toLocaleString(language)}</span>
             <button
+              className="danger"
               disabled={busy}
               onClick={() => {
                 if (window.confirm(t("deleteConfirm")))

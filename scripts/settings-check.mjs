@@ -105,7 +105,7 @@ try {
   assert.equal(store.get("historySamples"), 600);
 
   await tab("backupSettings");
-  await page.locator("#backupSettings > .settings-inline-form input").fill("8");
+  await page.locator("#backupSettings .settings-inline-form input").fill("8");
   await save("#backupSettings", "/backups/local/retention");
   assert.equal(store.get("localBackupRetention"), 8);
   await page
@@ -150,7 +150,7 @@ try {
   await tab("backupSettings");
   assert.equal(
     await page
-      .locator("#backupSettings > .settings-inline-form input")
+      .locator("#backupSettings .settings-inline-form input")
       .inputValue(),
     "8",
   );
@@ -178,8 +178,15 @@ try {
     "4041",
   );
 
-  for (const width of [1440, 768, 430, 393, 360]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const [width, height] of [
+    [1366, 768],
+    [1440, 900],
+    [1600, 900],
+    [1920, 1080],
+    [2560, 1440],
+    [393, 851],
+  ]) {
+    await page.setViewportSize({ width, height });
     await page.waitForTimeout(200); // Let the responsive sidebar transition finish.
     for (const section of sections) {
       await tab(section);
@@ -250,7 +257,7 @@ try {
   assert.equal(await page.locator('aside a[href="/files"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: seven exclusive Settings tabs, URL/reload/back/forward, keyboard navigation, unsaved input, nested links, real API saves; removed /files; tab layouts at 360/393/430/768/1440px.",
+    "PASS: seven exclusive Settings tabs, URL/reload/back/forward, keyboard navigation, unsaved input, nested links, real API saves; removed /files; layouts at 1366x768, 1440x900, 1600x900, 1920x1080, 2560x1440 and mobile 393x851.",
   );
 } finally {
   await browser?.close();

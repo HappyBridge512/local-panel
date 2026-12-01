@@ -89,6 +89,8 @@ export default function Integrations({
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [logs, setLogs] = useState("");
+  const [tunnelProject, setTunnelProject] = useState(projectId || "");
+  const [tunnelPort, setTunnelPort] = useState("");
   const load = async () => {
     setState(await api(telegram ? "/telegram" : "/ngrok"));
     if (!telegram) setProjects(await api("/projects"));
@@ -96,6 +98,16 @@ export default function Integrations({
   useEffect(() => {
     load().catch((e) => setError(e.message));
   }, [telegram]);
+  useEffect(() => {
+    if (telegram || !projects.length) return;
+    const selected =
+      projects.find((project) => project.id === (projectId || tunnelProject)) ||
+      projects[0];
+    if (selected.id !== tunnelProject || !tunnelPort) {
+      setTunnelProject(selected.id);
+      setTunnelPort(String(selected.port || 8000));
+    }
+  }, [projects, projectId, telegram]);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -123,7 +135,11 @@ export default function Integrations({
       {!embedded && (
         <header className="page-header">
           <div>
-            <h1>{telegram ? "Telegram" : "Ngrok"}</h1>
+            {projectId ? (
+              <h2>Ngrok</h2>
+            ) : (
+              <h1>{telegram ? "Telegram" : "Ngrok"}</h1>
+            )}
             <p>{t(telegram ? "telegramHint" : "ngrokHint")}</p>
           </div>
           <button disabled={busy} onClick={() => void act(load)}>
@@ -280,9 +296,23 @@ export default function Integrations({
                 });
               }}
             >
-              <div className="form-grid">
+              <div className="form-grid tunnel-fields">
                 <Field label="projects">
-                  <select name="projectId" defaultValue={projectId} required>
+                  <select
+                    name="projectId"
+                    value={tunnelProject}
+                    required
+                    onChange={(event) => {
+                      setTunnelProject(event.target.value);
+                      setTunnelPort(
+                        String(
+                          projects.find(
+                            (project) => project.id === event.target.value,
+                          )?.port || 8000,
+                        ),
+                      );
+                    }}
+                  >
                     {projects
                       .filter((p) => !projectId || p.id === projectId)
                       .map((p) => (
@@ -298,9 +328,8 @@ export default function Integrations({
                     type="number"
                     min={1024}
                     max={65535}
-                    defaultValue={
-                      projects.find((p) => p.id === projectId)?.port || 8000
-                    }
+                    value={tunnelPort}
+                    onChange={(event) => setTunnelPort(event.target.value)}
                     required
                   />
                 </Field>

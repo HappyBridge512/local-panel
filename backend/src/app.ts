@@ -39,7 +39,12 @@ export async function createApp(root?: string) {
   app.setErrorHandler((error, _req, reply) => {
     if (error instanceof ZodError)
       return reply.code(400).send({
-        error: "invalidInput",
+        error:
+          _req.method !== "DELETE" &&
+          _req.routeOptions.url?.startsWith("/api/projects") &&
+          error.issues.some((issue) => issue.path[0] === "name")
+            ? "projectNameInvalid"
+            : "invalidInput",
         fields: error.issues.map((i) => i.path.join(".")),
       });
     if (error instanceof AppError)

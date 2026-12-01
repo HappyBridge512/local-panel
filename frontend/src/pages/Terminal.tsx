@@ -13,6 +13,8 @@ export default function Terminal({ projectId }: { projectId?: string }) {
     [connected, setConnected] = useState(false),
     [generation, setGeneration] = useState(0);
   useEffect(() => {
+    setConnected(false);
+    setError("");
     let disposed = false;
     const term = new XTerminal({
         cursorBlink: true,
@@ -100,12 +102,26 @@ export default function Terminal({ projectId }: { projectId?: string }) {
     <>
       <header className="page-header">
         <div>
-          <h1>{t("terminal")}</h1>
+          {projectId ? <h2>{t("terminal")}</h2> : <h1>{t("terminal")}</h1>}
           <p>{t("terminalWarning")}</p>
         </div>
-        <button onClick={() => setGeneration((g) => g + 1)}>
-          {t("reconnect")}
-        </button>
+        <div className="button-row terminal-connection">
+          <span
+            className={"status " + (connected ? "running" : "stopped")}
+            role="status"
+          >
+            {t(
+              connected
+                ? "terminalConnected"
+                : error
+                  ? "terminalOffline"
+                  : "terminalConnecting",
+            )}
+          </span>
+          <button onClick={() => setGeneration((g) => g + 1)}>
+            {t("reconnect")}
+          </button>
+        </div>
       </header>
       <Notice error={error} />
       <div className="terminal-toolbar">

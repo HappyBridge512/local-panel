@@ -7,7 +7,7 @@ import { createApp } from "../backend/dist/app.js";
 const tempBase = resolve("temp");
 await mkdir(tempBase, { recursive: true });
 const root = await mkdtemp(join(tempBase, "browser-check-"));
-const { app, store, manager, monitor } = await createApp(root);
+const { app, store, manager, monitor, notifications } = await createApp(root);
 store.set("monitorSeconds", 5);
 await app.listen({ host: "0.0.0.0", port: 0 });
 monitor.start();
@@ -129,6 +129,7 @@ try {
     /qa-secret/,
   );
   await page.goto(base + "/databases");
+  await page.locator(".database-empty").waitFor();
   page.once("dialog", (dialog) => dialog.accept("qa.sqlite"));
   await page
     .getByRole("button", { name: "Створити базу", exact: true })
@@ -224,13 +225,40 @@ try {
   const projectId = String(
     store.db.prepare("SELECT id FROM projects WHERE name='qa-node'").get().id,
   );
-  for (const width of [1440, 768, 430, 393, 360]) {
-    await page.setViewportSize({ width, height: 851 });
+  store.event("qa-layout", "lowMemory", "WARNING");
+  store.event("qa-layout", "lowMemory", "WARNING");
+  await notifications.tick();
+  await page.goto(base + "/notifications");
+  const messages = JSON.parse(await readFile("shared/messages.json", "utf8"));
+  await page.getByLabel(messages.searchEvents[0]).fill(messages.lowMemory[0]);
+  const eventGroup = page.locator(".notification-group").first();
+  await eventGroup.locator("summary").click();
+  assert.equal(await eventGroup.locator(".notification-event").count(), 2);
+  const marked = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/notifications/") &&
+      response.url().endsWith("/read"),
+  );
+  await eventGroup.getByRole("button").first().click();
+  assert.equal((await marked).status(), 200);
+  await page.getByLabel(messages.readState[0]).selectOption("read");
+  await page.locator(".notification-event").first().waitFor();
+  assert.equal(await page.locator(".notification-event").count(), 1);
+  for (const [width, height] of [
+    [1366, 768],
+    [1440, 900],
+    [1600, 900],
+    [1920, 1080],
+    [2560, 1440],
+    [393, 851],
+  ]) {
+    await page.setViewportSize({ width, height });
     for (const route of [
       "/",
       "/projects",
       "/projects/" + projectId,
       "/databases",
+      "/terminal",
       "/backups",
       "/monitoring",
       "/network",
@@ -247,6 +275,29 @@ try {
         "Exactly one active sidebar item at " + route,
       );
       await page.waitForTimeout(250);
+      if (route === "/network") {
+        const network = await page.evaluate(async () =>
+          (await fetch("/api/network")).json(),
+        );
+        assert.equal(
+          await page.locator(".network-interface").count(),
+          Object.keys(network.interfaces).length,
+        );
+        assert.equal(
+          await page.locator(".network-interface tbody tr").count(),
+          Object.values(network.interfaces).reduce(
+            (count, addresses) => count + addresses.length,
+            0,
+          ),
+        );
+      }
+      if (route === "/ngrok") {
+        await page.locator('input[name="port"]').waitFor();
+        assert.equal(
+          await page.locator('input[name="port"]').inputValue(),
+          String(projectPort),
+        );
+      }
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth > innerWidth,
@@ -254,6 +305,24 @@ try {
         false,
         "Horizontal overflow at " + route + " / " + width,
       );
+      if (
+        width === 1440 &&
+        [
+          "/projects",
+          "/databases",
+          "/monitoring",
+          "/network",
+          "/backups",
+          "/notifications",
+          "/ngrok",
+          "/terminal",
+        ].includes(route)
+      )
+        await page.screenshot({
+          path: join(tempBase, "layout-" + route.slice(1) + "-desktop.png"),
+          fullPage: true,
+          animations: "disabled",
+        });
     }
     for (const tab of [
       "overview",
@@ -387,7 +456,7 @@ try {
     .waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: browser setup/login, two-step project creation, stopped-project rename, project lifecycle and delete from Cards/Table/Details, exact-name confirmation and cancel, scoped file search and selected-file delete, removed /files route, CodeMirror save, environment, SQLite CRUD and table browser, downloaded and local backup create/inspect/restore/retention/delete, all pages and project tabs at 1440/768/430/393/360px, single active sidebar route, mobile navigation and three languages.",
+    "PASS: browser setup/login, two-step project creation, stopped-project rename, project lifecycle and delete from Cards/Table/Details, exact-name confirmation and cancel, scoped file search and selected-file delete, removed /files route, CodeMirror save, environment, SQLite empty state/CRUD/table browser, downloaded and local backup create/inspect/restore/retention/delete, notification grouping/filter/read state, network addresses, ngrok project port, all pages and project tabs at 1366x768, 1440x900, 1600x900, 1920x1080, 2560x1440 and mobile 393x851, single active sidebar route, mobile navigation and three languages.",
   );
 } catch (error) {
   if (page) {

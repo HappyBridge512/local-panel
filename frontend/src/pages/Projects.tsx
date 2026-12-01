@@ -187,7 +187,9 @@ export function Projects() {
                     placeholder="my-project"
                     required
                   />
-                  <small id="new-project-name-hint">{t("projectNameHint")}</small>
+                  <small id="new-project-name-hint">
+                    {t("projectNameHint")}
+                  </small>
                 </Field>
                 <Field label="projectPort">
                   <input
@@ -227,6 +229,7 @@ export function Projects() {
             )}
             {templates.find((t) => t.id === template)?.warning && (
               <Notice
+                tone="warning"
                 message={templates.find((t) => t.id === template).warning}
               />
             )}
@@ -290,29 +293,31 @@ export function Projects() {
         <div className={view === "cards" ? "project-grid" : "project-table"}>
           {projects.map((p) => (
             <article className="project-card" key={p.id}>
-              <div className="project-title">
-                <span className="project-icon">
-                  {p.type === "python"
-                    ? "Py"
-                    : p.type === "static"
-                      ? "〈〉"
-                      : "JS"}
-                </span>
-                <div>
-                  <Link to={"/projects/" + p.id}>{p.name}</Link>
-                  <small>{p.type}</small>
+              <div className="project-summary">
+                <div className="project-title">
+                  <span className="project-icon">
+                    {p.type === "python"
+                      ? "Py"
+                      : p.type === "static"
+                        ? "〈〉"
+                        : "JS"}
+                  </span>
+                  <div>
+                    <Link to={"/projects/" + p.id}>{p.name}</Link>
+                    <small>{p.type}</small>
+                  </div>
+                  <span className={"status " + p.runtime.status}>
+                    {t(p.runtime.status)}
+                  </span>
                 </div>
-                <span className={"status " + p.runtime.status}>
-                  {t(p.runtime.status)}
-                </span>
-              </div>
-              <div className="project-meta">
-                <span>
-                  {t("projectPort")} <code>{p.port || "—"}</code>
-                </span>
-                <span>
-                  PID <code>{p.runtime.pid || "—"}</code>
-                </span>
+                <div className="project-meta">
+                  <span>
+                    {t("projectPort")} <code>{p.port || "—"}</code>
+                  </span>
+                  <span>
+                    PID <code>{p.runtime.pid || "—"}</code>
+                  </span>
+                </div>
               </div>
               <div className="button-row">
                 <button disabled={busy} onClick={() => void act(p.id, "start")}>
@@ -327,11 +332,11 @@ export function Projects() {
                 >
                   {t("restart")}
                 </button>
+              </div>
+              <div className="project-danger">
                 <Link className="text-link" to={"/projects/" + p.id}>
                   {t("openProject")} →
                 </Link>
-              </div>
-              <div className="project-danger">
                 <button
                   className="danger"
                   aria-label={t("deleteProject") + " " + p.name}

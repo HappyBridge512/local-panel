@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Notice } from "../components";
+import { Field, Notice } from "../components";
 import { useLocale } from "../context";
 
 export function NotificationSettings() {
@@ -100,8 +100,16 @@ export default function Notifications() {
   const [level, setLevel] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const load = async () =>
-    setEvents(await api("/notifications" + (level ? "?level=" + level : "")));
+  const [search, setSearch] = useState("");
+  const [readState, setReadState] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    try {
+      setEvents(await api("/notifications" + (level ? "?level=" + level : "")));
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => {
     load().catch((e) => setError(e.message));
     const timer = setInterval(
@@ -122,6 +130,47 @@ export default function Notifications() {
       setBusy(false);
     }
   };
+  const visibleEvents = events.filter(
+    (event) =>
+      (readState === "all" || Boolean(event.read) === (readState === "read")) &&
+      t(event.message)
+        .toLocaleLowerCase(language)
+        .includes(search.toLocaleLowerCase(language)),
+  );
+  const groups: any[][] = [];
+  for (const event of visibleEvents) {
+    const previous = groups[groups.length - 1];
+    if (
+      previous &&
+      previous[0].message === event.message &&
+      previous[0].source === event.source &&
+      previous[0].level === event.level
+    )
+      previous.push(event);
+    else groups.push([event]);
+  }
+  const renderEvent = (event: any) => (
+    <div
+      className={"notification-event" + (event.read ? "" : " unread")}
+      key={event.id}
+    >
+      <span className={"status notification-level " + event.level}>
+        {t("eventLevel" + event.level)}
+      </span>
+      <div>
+        <strong>{t(event.message)}</strong>
+        <small>{t(event.read ? "eventRead" : "eventUnread")}</small>
+      </div>
+      <time dateTime={new Date(event.time).toISOString()}>
+        {new Date(event.time).toLocaleString(language)}
+      </time>
+      {!event.read && (
+        <button disabled={busy} onClick={() => void markRead(event.id)}>
+          {t("markRead")}
+        </button>
+      )}
+    </div>
+  );
   return (
     <>
       <header className="page-header">
@@ -135,39 +184,60 @@ export default function Notifications() {
       </header>
       <Notice error={error} />
       <section className="panel">
-        <div className="section-head">
-          <h2>{t("notifications")}</h2>
-          <select
-            className="compact-select"
-            aria-label={t("logLevel")}
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-          >
-            <option value="">{t("allLevels")}</option>
-            {["INFO", "WARNING", "ERROR"].map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
+        <div className="notification-filters">
+          <Field label="searchEvents">
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("searchEvents")}
+            />
+          </Field>
+          <Field label="logLevel">
+            <select
+              aria-label={t("logLevel")}
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+            >
+              <option value="">{t("allLevels")}</option>
+              {["INFO", "WARNING", "ERROR"].map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="readState">
+            <select
+              value={readState}
+              onChange={(event) => setReadState(event.target.value)}
+            >
+              <option value="all">{t("allEvents")}</option>
+              <option value="unread">{t("eventUnread")}</option>
+              <option value="read">{t("eventRead")}</option>
+            </select>
+          </Field>
         </div>
-        {!events.length && <p>{t("noEvents")}</p>}
-        {events.map((event) => (
-          <div className="event" key={event.id}>
-            <span className={"event-dot " + event.level} />
-            <div>
-              <strong>{t(event.message)}</strong>
-              <small>{new Date(event.time).toLocaleString(language)}</small>
-            </div>
-            {!event.read && (
-              <button
-                className="ml-auto"
-                disabled={busy}
-                onClick={() => void markRead(event.id)}
-              >
-                {t("markRead")}
-              </button>
-            )}
-          </div>
-        ))}
+        {!visibleEvents.length && <p>{t(loading ? "saving" : "noEvents")}</p>}
+        <div className="notification-list">
+          {groups.map((group) =>
+            group.length === 1 ? (
+              renderEvent(group[0])
+            ) : (
+              <details className="notification-group" key={group[0].id}>
+                <summary>
+                  <strong>{t(group[0].message)}</strong>
+                  <span>×{group.length}</span>
+                  <small>
+                    {group.filter((event) => !event.read).length}{" "}
+                    {t("eventUnread")}
+                  </small>
+                  <time>
+                    {new Date(group[0].time).toLocaleString(language)}
+                  </time>
+                </summary>
+                {group.map(renderEvent)}
+              </details>
+            ),
+          )}
+        </div>
       </section>
     </>
   );

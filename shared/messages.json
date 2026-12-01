@@ -1,6 +1,63 @@
 {
-  "projectNameHint": ["1–48 символів: латинські літери, цифри, дефіс або _. Починайте з літери; великі літери дозволені.", "1–48 characters: Latin letters, digits, hyphen or _. Start with a letter; uppercase is allowed.", "1–48 Zeichen: lateinische Buchstaben, Ziffern, Bindestrich oder _. Mit einem Buchstaben beginnen; Großbuchstaben sind erlaubt."],
-  "projectNameInvalid": ["Перевірте назву проєкту: 1–48 латинських літер, цифр, дефісів або _. Перший символ — літера.", "Check the project name: 1–48 Latin letters, digits, hyphens or _. The first character must be a letter.", "Projektnamen prüfen: 1–48 lateinische Buchstaben, Ziffern, Bindestriche oder _. Das erste Zeichen muss ein Buchstabe sein."],
+  "networkInterface": [
+    "Мережевий інтерфейс",
+    "Network interface",
+    "Netzwerkschnittstelle"
+  ],
+  "loopbackInterface": [
+    "Внутрішній (loopback)",
+    "Internal (loopback)",
+    "Intern (Loopback)"
+  ],
+  "networkAddresses": ["адрес", "addresses", "Adressen"],
+  "addressFamily": ["Тип адреси", "Address type", "Adresstyp"],
+  "ipAddress": ["IP-адреса / CIDR", "IP address / CIDR", "IP-Adresse / CIDR"],
+  "networkMask": ["Маска мережі", "Netmask", "Netzmaske"],
+  "listenerDetails": [
+    "Системний список портів",
+    "System port listing",
+    "System-Portliste"
+  ],
+  "noDatabases": [
+    "Баз даних ще немає",
+    "No databases yet",
+    "Noch keine Datenbanken"
+  ],
+  "databaseEmptyHint": [
+    "Створіть SQLite-базу для вибраного проєкту кнопкою вище. Після створення тут з’являться таблиці, SQL-консоль та інструменти резервування.",
+    "Use the button above to create a SQLite database for this project. Tables, the SQL console and backup tools will then appear here.",
+    "Erstellen Sie über die Schaltfläche oben eine SQLite-Datenbank für dieses Projekt. Danach erscheinen Tabellen, SQL-Konsole und Sicherungswerkzeuge."
+  ],
+  "databaseProjectHint": [
+    "Спочатку створіть проєкт — його SQLite-бази з’являться в цьому розділі.",
+    "Create a project first. Its SQLite databases will appear here.",
+    "Erstellen Sie zuerst ein Projekt. Seine SQLite-Datenbanken erscheinen hier."
+  ],
+  "searchEvents": ["Пошук подій", "Search events", "Ereignisse suchen"],
+  "readState": ["Стан прочитання", "Read status", "Lesestatus"],
+  "allEvents": ["Усі події", "All events", "Alle Ereignisse"],
+  "eventRead": ["Прочитано", "Read", "Gelesen"],
+  "eventUnread": ["Непрочитані", "Unread", "Ungelesen"],
+  "eventLevelINFO": ["Інформація", "Info", "Info"],
+  "eventLevelWARNING": ["Попередження", "Warning", "Warnung"],
+  "eventLevelERROR": ["Помилка", "Error", "Fehler"],
+  "terminalConnected": ["Підключено", "Connected", "Verbunden"],
+  "terminalOffline": ["Відключено", "Disconnected", "Getrennt"],
+  "terminalConnecting": [
+    "Підключення…",
+    "Connecting…",
+    "Verbindung wird hergestellt…"
+  ],
+  "projectNameHint": [
+    "1–48 символів: латинські літери, цифри, дефіс або _. Починайте з літери; великі літери дозволені.",
+    "1–48 characters: Latin letters, digits, hyphen or _. Start with a letter; uppercase is allowed.",
+    "1–48 Zeichen: lateinische Buchstaben, Ziffern, Bindestrich oder _. Mit einem Buchstaben beginnen; Großbuchstaben sind erlaubt."
+  ],
+  "projectNameInvalid": [
+    "Перевірте назву проєкту: 1–48 латинських літер, цифр, дефісів або _. Перший символ — літера.",
+    "Check the project name: 1–48 Latin letters, digits, hyphens or _. The first character must be a letter.",
+    "Projektnamen prüfen: 1–48 lateinische Buchstaben, Ziffern, Bindestriche oder _. Das erste Zeichen muss ein Buchstabe sein."
+  ],
   "backupSchedule": [
     "Автоматичне резервування",
     "Scheduled backups",

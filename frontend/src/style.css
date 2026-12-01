@@ -1113,7 +1113,7 @@ body {
 }
 .content {
   padding: 36px;
-  max-width: 1450px;
+  max-width: 1800px;
   width: 100%;
   margin: 0 auto;
   flex: 1;
@@ -1181,12 +1181,24 @@ body {
   grid-template-columns: 2fr 1fr;
   gap: 22px;
 }
-.dashboard-summary { align-items: start; }
+.dashboard-summary {
+  align-items: start;
+}
 .dashboard-summary .sparkline,
-.dashboard-summary .chart-empty { height: 80px; }
-.dashboard-summary .chart-heading { margin-bottom: 8px; }
-.dashboard-summary .event { padding: 10px 0; }
-.overview-events { max-height: 240px; overflow-y: auto; scrollbar-width: thin; }
+.dashboard-summary .chart-empty {
+  height: 80px;
+}
+.dashboard-summary .chart-heading {
+  margin-bottom: 8px;
+}
+.dashboard-summary .event {
+  padding: 10px 0;
+}
+.overview-events {
+  max-height: 240px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .overview-uptime {
   border-top: 1px solid var(--border);
   margin-top: 12px;
@@ -1323,7 +1335,7 @@ dd {
 .settings-page {
   display: grid;
   gap: 14px;
-  max-width: 1000px;
+  width: 100%;
 }
 .settings-section {
   scroll-margin-top: 18px;
@@ -1367,7 +1379,7 @@ dd {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 18px;
-  max-width: 850px;
+  width: 100%;
 }
 .settings-fields .field {
   margin-bottom: 16px;
@@ -1608,5 +1620,313 @@ footer {
   .bulk-delete {
     width: 100%;
     min-height: 44px;
+  }
+}
+
+/* Desktop layout polish: retain the existing surfaces and component language. */
+.section-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.section-head h2 {
+  margin-bottom: 0;
+}
+.section-note {
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+.notice.info {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.notice.warning {
+  background: color-mix(in srgb, var(--warning) 8%, var(--panel));
+  border-color: var(--warning);
+  color: var(--text);
+}
+.danger-action {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.settings-columns > * {
+  min-width: 0;
+}
+.settings-columns h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.settings-columns .settings-narrow,
+.settings-columns .field {
+  max-width: none;
+}
+.settings-columns > .settings-details,
+.settings-columns > .settings-subsection,
+.settings-columns > #ngrok-settings,
+.settings-columns > .settings-update {
+  border-top: 0;
+  border-left: 1px solid var(--border);
+  margin-top: 0;
+  padding: 0 0 0 28px;
+}
+.settings-columns > .settings-details summary {
+  padding-top: 0;
+  font-weight: 600;
+}
+.settings-columns .settings-dependencies {
+  margin: 0;
+}
+#notificationRules th:not(:first-child) {
+  white-space: nowrap;
+}
+.project-grid {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.project-summary {
+  min-width: 0;
+}
+.project-meta {
+  margin: 12px 0 18px;
+}
+.project-card button {
+  font-size: 12px;
+}
+.project-danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.project-danger .text-link {
+  margin: 0;
+}
+.project-table .project-summary {
+  flex: 1;
+}
+.project-table .project-meta {
+  margin: 8px 0 0;
+}
+.project-table .project-danger {
+  margin-top: 0;
+  padding: 0 0 0 16px;
+  border-top: 0;
+  border-left: 1px solid var(--border);
+}
+.database-context {
+  align-items: start;
+}
+.database-context .field {
+  margin-bottom: 12px;
+}
+.database-empty,
+.database-actions {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.database-empty h2 {
+  margin-bottom: 8px;
+}
+.database-empty p {
+  max-width: 760px;
+  margin-bottom: 10px;
+}
+.database-empty .text-link {
+  margin: 0;
+}
+.monitoring-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.monitoring-sidebar {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.monitoring-sidebar dl {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: baseline;
+}
+.monitoring-sidebar dt,
+.monitoring-sidebar dd {
+  margin: 0;
+}
+.wake-lock-controls p {
+  font-size: 12px;
+}
+.network-interface {
+  border-top: 1px solid var(--border);
+}
+.network-interface summary {
+  padding: 16px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.network-interface summary > * {
+  margin-right: 16px;
+}
+.network-interface summary span,
+.network-interface summary small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.network-interface .data-table {
+  margin-bottom: 16px;
+}
+.network-interface table {
+  min-width: 640px;
+}
+.network-listeners {
+  margin-top: 18px;
+}
+.network-listeners summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.network-listeners .console-output {
+  min-height: 0;
+  margin-top: 12px;
+}
+.notification-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr) minmax(140px, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.notification-filters .field {
+  margin-bottom: 0;
+}
+.notification-event {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.notification-event small {
+  display: block;
+  margin-top: 4px;
+}
+.notification-event time {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.notification-event strong {
+  font-weight: 500;
+}
+.notification-event.unread strong {
+  font-weight: 650;
+}
+.notification-level {
+  justify-self: start;
+}
+.notification-level.INFO {
+  color: var(--accent);
+}
+.notification-level.WARNING {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+.notification-level.ERROR {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.notification-group {
+  border-top: 1px solid var(--border);
+}
+.notification-group summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+.notification-group summary > * {
+  margin-right: 12px;
+}
+.notification-group summary time {
+  float: right;
+  color: var(--muted);
+  font-size: 11px;
+}
+.notification-group > .notification-event {
+  padding-left: 16px;
+}
+.tunnel-fields {
+  grid-template-columns: minmax(180px, 1fr) minmax(140px, 0.6fr) minmax(
+      240px,
+      1.5fr
+    );
+}
+@media (min-width: 1600px) {
+  #general .settings-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .settings-columns,
+  .monitoring-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-columns > .settings-details,
+  .settings-columns > .settings-subsection,
+  .settings-columns > #ngrok-settings,
+  .settings-columns > .settings-update {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 20px 0 0;
+  }
+  .project-table .project-card {
+    flex-wrap: wrap;
+  }
+  .project-table .project-danger {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .tunnel-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tunnel-fields .field:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .project-grid,
+  .notification-filters,
+  .tunnel-fields {
+    grid-template-columns: 1fr;
+  }
+  .notification-event {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .notification-group summary time {
+    float: none;
+    display: block;
+    margin-top: 6px;
+  }
+  .network-interface summary > * {
+    display: block;
+    margin: 5px 0;
+  }
+  .project-danger {
+    flex-wrap: wrap;
+  }
+  .terminal-connection {
+    width: 100%;
   }
 }

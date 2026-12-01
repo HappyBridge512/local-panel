@@ -288,22 +288,27 @@ export function Dashboard() {
         </section>
         <section className="panel">
           <h2>{t("recent")}</h2>
-          <div className="overview-events" role="region" aria-label={t("recent")} tabIndex={0}>
-          {events.slice(0, 7).map((e) => (
-            <div className="event" key={e.id}>
-              <span className={"event-dot " + e.level} />
-              <div>
-                <strong>{t(e.message)}</strong>
-                <small>
-                  {new Date(e.time).toLocaleTimeString(language, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </small>
+          <div
+            className="overview-events"
+            role="region"
+            aria-label={t("recent")}
+            tabIndex={0}
+          >
+            {events.slice(0, 7).map((e) => (
+              <div className="event" key={e.id}>
+                <span className={"event-dot " + e.level} />
+                <div>
+                  <strong>{t(e.message)}</strong>
+                  <small>
+                    {new Date(e.time).toLocaleTimeString(language, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
+                </div>
               </div>
-            </div>
-          ))}
-          {!events.length && <p>{t("noEvents")}</p>}
+            ))}
+            {!events.length && <p>{t("noEvents")}</p>}
           </div>
           <div className="overview-uptime">
             {t("uptime")}:{" "}

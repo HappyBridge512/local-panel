@@ -1,5 +1,11 @@
 # Termux Hosting Panel — Functional audit
 
+Latest follow-up (2026-12-02): [desktop layout audit](./ui-layout-audit.md)
+records the current UI changes, screenshots and verification. The full browser
+scenario now passes after the restore fix. Backend suite: 38/39 on the full run;
+the failed Python process case passed when rerun alone. See the follow-up for
+limitations rather than treating earlier verification snapshots as current.
+
 Audit snapshot: 2026-12-01. This records the current repository and the recent
 Graphite & Blue / project deletion work. It is an implementation audit, not a
 claim that Android/Termux has been tested. Browser checks run against an
@@ -118,6 +124,22 @@ Files touched for this UX work:
 
 ## Verification snapshot
 
+- Screenshot feedback follow-up: Dashboard charts no longer stretch to the
+  event column's height. Overview sparklines use 80px, recent events scroll
+  within 240px, and uptime is a compact divider row. Detailed Monitoring is
+  unchanged. [Desktop preview](../temp/preview-dashboard-compact-desktop.png)
+  and [mobile preview](../temp/preview-dashboard-compact-mobile.png) use real
+  system measurements and seven explicitly generated QA events for layout.
+- Git import fix: project names now allow uppercase Latin letters and
+  underscores in both backend and frontend (same 48-character/path limits).
+  The HTML pattern escapes the hyphen for modern browser validation; invalid
+  API names return a specific localized message. The reported `SilentChat`
+  name previously failed the lowercase-only backend rule.
+- Build and the focused name-validation API test passed.
+  `node scripts/project-import-check.mjs https://github.com/HappyBridge512/SilentChat.git`
+  also passed: a real GitHub clone through the browser form, checkout files
+  confirmed on disk, and compact Dashboard layout at 1440/393px. The test ran
+  in an isolated temporary panel and did not execute imported application code.
 - Settings tabs follow-up: build and the focused browser check passed. All seven
   tabs, one visible panel, draft retention, URL reload/history, keyboard controls
   and nested links are checked, with layouts at 360/393/430/768/1440 px. Current
@@ -163,9 +185,9 @@ Files touched for this UX work:
   cancellation during a delayed write, a successful real ZIP restore afterward,
   cancellation during response streaming and no double decrement on normal
   completion. It failed on the leaked counter before the fix and passed afterward.
-- Latest `npm run build`: passed, including backend compilation and frontend
+- Previous `npm run build`: passed, including backend compilation and frontend
   TypeScript checking. Bundle-size and mixed static/dynamic import warnings remain.
-- Latest `node scripts/settings-check.mjs`: passed against an isolated real
+- Previous `node scripts/settings-check.mjs`: passed against an isolated real
   backend. UI saves persist monitoring values, local backup retention, ngrok
   config and notification rules; reload preserves them. Theme switching,
   the legacy Telegram URL, removal of `/files`, and Settings widths
@@ -173,8 +195,8 @@ Files touched for this UX work:
 - The full `npm run browser-check` passed once during this restructuring.
   A later full run failed at uploaded ZIP restore with `operationBusy`, before
   reaching the final Settings checks. The disconnected-response reservation leak
-  described above is now fixed. The original full browser scenario has not been
-  rerun after this backend fix, so the full final suite is not claimed green.
+  described above is now fixed. The full scenario was subsequently rerun and
+  passed on 2026-12-02; details are in the latest layout audit linked above.
 - Earlier `npm run check`, `npm test` (35/35), and `npm run smoke` passed before
   the final UI changes. They were not repeated in this focused UX pass.
 - Current Settings screenshots: [desktop](../temp/preview-settings-desktop.png)

@@ -103,7 +103,7 @@ export async function projectRoutes(
         source: z
           .enum(["template", "git", "zip", "existing"])
           .default("template"),
-        repository: z.string().max(2048).optional(),
+        repository: z.string().trim().max(2048).optional(),
         archive: z
           .string()
           .max(24 * 1024 * 1024)
@@ -124,8 +124,10 @@ export async function projectRoutes(
         allProjects(store).some((p) => p.port === body.port))
     )
       throw new AppError("portConflict", 409);
-    if (creating.has(body.name)) throw new AppError("projectExists", 409);
-    creating.add(body.name);
+    const creationKey =
+      process.platform === "win32" ? body.name.toLowerCase() : body.name;
+    if (creating.has(creationKey)) throw new AppError("projectExists", 409);
+    creating.add(creationKey);
     try {
       const target = await safePath(paths.projects, body.name, true),
         staging = await mkdtemp(join(paths.temp, "import-")),
@@ -221,7 +223,7 @@ export async function projectRoutes(
         await rm(staging, { recursive: true, force: true });
       }
     } finally {
-      creating.delete(body.name);
+      creating.delete(creationKey);
     }
   });
   app.put("/api/projects/:id", async (req) => {

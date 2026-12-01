@@ -19,15 +19,17 @@ export function Field({
 export function Notice({
   error,
   message,
+  tone = "success",
 }: {
   error?: string;
   message?: string;
+  tone?: "success" | "info" | "warning";
 }) {
   const { t } = useLocale();
   return error || message ? (
     <div
       role={error ? "alert" : "status"}
-      className={`notice ${error ? "error" : message ? "success" : ""}`}
+      className={`notice ${error ? "error" : message ? tone : ""}`}
     >
       {t(error || message || "")}
     </div>

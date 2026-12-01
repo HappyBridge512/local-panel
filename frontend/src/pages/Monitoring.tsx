@@ -101,10 +101,7 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
       setBusy(false);
     }
   };
-  const interfaces = Object.entries(net?.interfaces || {}).flatMap(
-    ([name, list]) =>
-      (list as any[]).filter((i) => !i.internal).map((i) => ({ name, ...i })),
-  );
+  const interfaces = Object.entries(net?.interfaces || {}) as [string, any[]][];
   return (
     <>
       <header className="page-header">
@@ -142,11 +139,61 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
           <section className="panel">
             <h2>{t("networkInterfaces")}</h2>
             {!interfaces.length && <p>{t("lanUnavailable")}</p>}
-            {interfaces.map((i) => (
-              <div className="session" key={i.name + i.address}>
-                <code>{i.name}</code>
-                <code>{i.address}</code>
-              </div>
+            {interfaces.map(([name, addresses]) => (
+              <details
+                className="network-interface"
+                key={name}
+                open={interfaces.length <= 4}
+              >
+                <summary>
+                  <strong>{name}</strong>
+                  <span>
+                    {addresses.every((address) => address.internal)
+                      ? t("loopbackInterface")
+                      : t("networkInterface")}
+                  </span>
+                  <code>
+                    {addresses.find((address) => address.family === "IPv4")
+                      ?.address ||
+                      addresses[0]?.address ||
+                      t("unavailable")}
+                  </code>
+                  <small>
+                    {addresses.length} {t("networkAddresses")}
+                  </small>
+                </summary>
+                <div className="data-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t("addressFamily")}</th>
+                        <th>{t("ipAddress")}</th>
+                        <th>{t("networkMask")}</th>
+                        <th>MAC</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {addresses.map((address) => (
+                        <tr key={address.family + address.address}>
+                          <td>{address.family}</td>
+                          <td>
+                            <code>{address.address}</code>
+                            {address.cidr && (
+                              <small className="block">{address.cidr}</small>
+                            )}
+                          </td>
+                          <td>
+                            <code>{address.netmask || "—"}</code>
+                          </td>
+                          <td>
+                            <code>{address.mac || "—"}</code>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
             ))}
           </section>
           <section className="panel mt-6">
@@ -173,14 +220,17 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
                 </tbody>
               </table>
             </div>
-            <pre className="console-output">
-              {net?.listeners || t("unavailable")}
-            </pre>
+            <details className="network-listeners">
+              <summary>{t("listenerDetails")}</summary>
+              <pre className="console-output">
+                {net?.listeners || t("unavailable")}
+              </pre>
+            </details>
           </section>
         </>
       ) : (
         <>
-          <div className="dashboard-grid">
+          <div className="monitoring-layout">
             <section className="panel">
               <h2>{t("cpu")}</h2>
               <Sparkline
@@ -196,71 +246,77 @@ export default function Monitoring({ network = false }: { network?: boolean }) {
                 )}
               />
             </section>
-            <section className="panel">
-              <h2>{t("device")}</h2>
-              <dl>
-                <dt>{t("battery")}</dt>
-                <dd>
-                  {system?.battery?.percentage == null
+            <div className="monitoring-sidebar">
+              <section className="panel">
+                <h2>{t("device")}</h2>
+                <dl>
+                  <dt>{t("battery")}</dt>
+                  <dd>
+                    {system?.battery?.percentage == null
+                      ? t("unavailable")
+                      : system.battery.percentage + "%"}
+                  </dd>
+                  <dt>{t("temperature")}</dt>
+                  <dd>
+                    {system?.temperature == null
+                      ? t("unavailable")
+                      : system.temperature + " °C"}
+                  </dd>
+                  <dt>{t("batteryTemperature")}</dt>
+                  <dd>
+                    {system?.battery?.temperature == null
+                      ? t("unavailable")
+                      : system.battery.temperature + " °C"}
+                  </dd>
+                  <dt>{t("deviceUptime")}</dt>
+                  <dd>
+                    {system
+                      ? Math.floor(system.deviceUptime / 3600) + " h"
+                      : "—"}
+                  </dd>
+                </dl>
+              </section>
+              <section className="panel wake-lock-controls">
+                <h2>Wake Lock</h2>
+                <p>{t("wakeLockWarning")}</p>
+                <small>
+                  {t("requestedState")}:{" "}
+                  {wake?.requested == null
                     ? t("unavailable")
-                    : system.battery.percentage + "%"}
-                </dd>
-                <dt>{t("temperature")}</dt>
-                <dd>
-                  {system?.temperature == null
-                    ? t("unavailable")
-                    : system.temperature + " °C"}
-                </dd>
-                <dt>{t("batteryTemperature")}</dt>
-                <dd>
-                  {system?.battery?.temperature == null
-                    ? t("unavailable")
-                    : system.battery.temperature + " °C"}
-                </dd>
-                <dt>{t("deviceUptime")}</dt>
-                <dd>
-                  {system ? Math.floor(system.deviceUptime / 3600) + " h" : "—"}
-                </dd>
-              </dl>
-              <h2 className="mt-6">Wake Lock</h2>
-              <p>{t("wakeLockWarning")}</p>
-              <small>
-                {t("requestedState")}:{" "}
-                {wake?.requested == null
-                  ? t("unavailable")
-                  : t(wake.requested ? "enabled" : "disabled")}
-              </small>
-              <div className="button-row mt-4">
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => {
-                      setWake(
-                        await api("/system/wake-lock", "POST", {
-                          enabled: true,
-                        }),
-                      );
-                    })
-                  }
-                >
-                  {t("enable")}
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => {
-                      setWake(
-                        await api("/system/wake-lock", "POST", {
-                          enabled: false,
-                        }),
-                      );
-                    })
-                  }
-                >
-                  {t("disable")}
-                </button>
-              </div>
-            </section>
+                    : t(wake.requested ? "enabled" : "disabled")}
+                </small>
+                <div className="button-row mt-4">
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void act(async () => {
+                        setWake(
+                          await api("/system/wake-lock", "POST", {
+                            enabled: true,
+                          }),
+                        );
+                      })
+                    }
+                  >
+                    {t("enable")}
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void act(async () => {
+                        setWake(
+                          await api("/system/wake-lock", "POST", {
+                            enabled: false,
+                          }),
+                        );
+                      })
+                    }
+                  >
+                    {t("disable")}
+                  </button>
+                </div>
+              </section>
+            </div>
           </div>
         </>
       )}

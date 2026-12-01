@@ -254,79 +254,82 @@ export function Settings() {
           <section className="panel settings-section" {...panel("security")}>
             <header>
               <h2>{t("security")}</h2>
-              <p>{t("credentialsHint")}</p>
             </header>
-            <form
-              className="settings-narrow"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                void act("security", async () => {
-                  await api(
-                    "/auth/credentials",
-                    "PUT",
-                    Object.fromEntries(form),
-                  );
-                  window.dispatchEvent(new Event("session-expired"));
-                });
-              }}
-            >
-              <Field label="username">
-                <input
-                  name="username"
-                  autoComplete="username"
-                  minLength={3}
-                  maxLength={64}
-                  required
-                />
-              </Field>
-              <Field label="currentPassword">
-                <input
-                  name="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                />
-              </Field>
-              <Field label="password">
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={256}
-                  required
-                />
-                <small>{t("passwordHint")}</small>
-              </Field>
-              <button disabled={busy}>{t("changeCredentials")}</button>
-            </form>
-            <details className="settings-details">
-              <summary>
-                {t("sessions")} ({sessions.length})
-              </summary>
-              {sessions.map((session) => (
-                <div className="session" key={session.id}>
-                  <div>
-                    <code>{session.ip}</code>
-                    <small>
-                      {new Date(session.touched).toLocaleString(language)}
-                    </small>
+            <div className="settings-columns">
+              <form
+                className="settings-narrow"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = new FormData(e.currentTarget);
+                  void act("security", async () => {
+                    await api(
+                      "/auth/credentials",
+                      "PUT",
+                      Object.fromEntries(form),
+                    );
+                    window.dispatchEvent(new Event("session-expired"));
+                  });
+                }}
+              >
+                <h3>{t("changeCredentials")}</h3>
+                <p className="section-note">{t("credentialsHint")}</p>
+                <Field label="username">
+                  <input
+                    name="username"
+                    autoComplete="username"
+                    minLength={3}
+                    maxLength={64}
+                    required
+                  />
+                </Field>
+                <Field label="currentPassword">
+                  <input
+                    name="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </Field>
+                <Field label="password">
+                  <input
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={256}
+                    required
+                  />
+                  <small>{t("passwordHint")}</small>
+                </Field>
+                <button disabled={busy}>{t("changeCredentials")}</button>
+              </form>
+              <details className="settings-details" open>
+                <summary>
+                  {t("sessions")} ({sessions.length})
+                </summary>
+                {sessions.map((session) => (
+                  <div className="session" key={session.id}>
+                    <div>
+                      <code>{session.ip}</code>
+                      <small>
+                        {new Date(session.touched).toLocaleString(language)}
+                      </small>
+                    </div>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void act("security", async () => {
+                          await api("/auth/sessions/" + session.id, "DELETE");
+                          setSessions(await api("/auth/sessions"));
+                        })
+                      }
+                    >
+                      {t("revoke")}
+                    </button>
                   </div>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      void act("security", async () => {
-                        await api("/auth/sessions/" + session.id, "DELETE");
-                        setSessions(await api("/auth/sessions"));
-                      })
-                    }
-                  >
-                    {t("revoke")}
-                  </button>
-                </div>
-              ))}
-            </details>
+                ))}
+              </details>
+            </div>
             {feedbackSection === "security" && (
               <Notice error={error} message={message} />
             )}
@@ -393,38 +396,48 @@ export function Settings() {
               <h2>{t("backupSettings")}</h2>
               <p>{t("backupSettingsHint")}</p>
             </header>
-            <form
-              className="settings-inline-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act("backupSettings", async () => {
-                  const result = await api("/backups/local/retention", "PUT", {
-                    retention: Number(retentionValue),
-                  });
-                  setRetention(result.retention);
-                  setRetentionValue(String(result.retention));
-                  setMessage("backupRetentionSaved");
-                });
-              }}
-            >
-              <Field label="localBackupRetention">
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  required
-                  value={retentionValue}
-                  onChange={(e) => setRetentionValue(e.target.value)}
-                />
-              </Field>
-              <button disabled={busy || Number(retentionValue) === retention}>
-                {t("save")}
-              </button>
-            </form>
-            {feedbackSection === "backupSettings" && (
-              <Notice error={error} message={message} />
-            )}
-            <BackupScheduleSettings />
+            <div className="settings-columns">
+              <div>
+                <form
+                  className="settings-inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act("backupSettings", async () => {
+                      const result = await api(
+                        "/backups/local/retention",
+                        "PUT",
+                        {
+                          retention: Number(retentionValue),
+                        },
+                      );
+                      setRetention(result.retention);
+                      setRetentionValue(String(result.retention));
+                      setMessage("backupRetentionSaved");
+                    });
+                  }}
+                >
+                  <Field label="localBackupRetention">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      required
+                      value={retentionValue}
+                      onChange={(e) => setRetentionValue(e.target.value)}
+                    />
+                  </Field>
+                  <button
+                    disabled={busy || Number(retentionValue) === retention}
+                  >
+                    {t("save")}
+                  </button>
+                </form>
+                {feedbackSection === "backupSettings" && (
+                  <Notice error={error} message={message} />
+                )}
+              </div>
+              <BackupScheduleSettings />
+            </div>
           </section>
 
           <section
@@ -435,8 +448,12 @@ export function Settings() {
               <h2>{t("integrations")}</h2>
               <p>{t("integrationsSettingsHint")}</p>
             </header>
-            <Integrations telegram embedded />
-            <NgrokSettings />
+            <div className="settings-columns">
+              <div>
+                <Integrations telegram embedded />
+              </div>
+              <NgrokSettings />
+            </div>
           </section>
 
           <section
@@ -451,42 +468,46 @@ export function Settings() {
               <h2>{t("system")}</h2>
               <p>{t("systemSettingsHint")}</p>
             </header>
-            <dl className="settings-dependencies">
-              {Object.entries(dependencies).map(([name, version]) => (
-                <div className="dependency" key={name}>
-                  <dt>{name}</dt>
-                  <dd>{String(version || t("unavailable"))}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="settings-update">
-              <p>
-                {t("currentVersion")}:{" "}
-                <code>{about?.version || t("unavailable")}</code>
-              </p>
-              <p>
-                {t(
-                  about?.updateConfigured ? "updateHint" : "noUpdateRepository",
-                )}
-              </p>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void act("system", async () => {
-                    const result = await api("/system/updates", "POST");
-                    setUpdates(result);
-                    if (!result.configured) setMessage("noUpdateRepository");
-                  })
-                }
-              >
-                {t("fetchUpdates")}
-              </button>
-              {updates?.configured && (
-                <p className="mt-4">
-                  {t("latestVersion")}:{" "}
-                  <code>{updates.latest || t("unavailable")}</code>
+            <div className="settings-columns">
+              <dl className="settings-dependencies">
+                {Object.entries(dependencies).map(([name, version]) => (
+                  <div className="dependency" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{String(version || t("unavailable"))}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="settings-update">
+                <p>
+                  {t("currentVersion")}:{" "}
+                  <code>{about?.version || t("unavailable")}</code>
                 </p>
-              )}
+                <p>
+                  {t(
+                    about?.updateConfigured
+                      ? "updateHint"
+                      : "noUpdateRepository",
+                  )}
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void act("system", async () => {
+                      const result = await api("/system/updates", "POST");
+                      setUpdates(result);
+                      if (!result.configured) setMessage("noUpdateRepository");
+                    })
+                  }
+                >
+                  {t("fetchUpdates")}
+                </button>
+                {updates?.configured && (
+                  <p className="mt-4">
+                    {t("latestVersion")}:{" "}
+                    <code>{updates.latest || t("unavailable")}</code>
+                  </p>
+                )}
+              </div>
             </div>
             {feedbackSection === "system" && (
               <Notice error={error} message={message} />
