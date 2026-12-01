@@ -10,6 +10,7 @@ const {
   telegram,
   notifications,
   backups,
+  backupSchedule,
 } = await createApp();
 const port = Number(process.env.PORT || store.get("port", 9000));
 try {
@@ -21,6 +22,7 @@ try {
   monitor.start();
   await telegram.start();
   notifications.start();
+  backupSchedule.start();
   console.log(`Termux Hosting Panel: http://127.0.0.1:${port}`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Startup failed");

@@ -1,4 +1,66 @@
 {
+  "backupSchedule": [
+    "Автоматичне резервування",
+    "Scheduled backups",
+    "Geplante Sicherungen"
+  ],
+  "backupScheduleHint": [
+    "Копії створюються на пристрої, поки панель працює. Вибрані проєкти мають бути зупинені: панель не зупиняє їх автоматично. Після перерви виконується одна пропущена копія.",
+    "Backups are saved on this device while the panel is running. Selected projects must be stopped; the panel does not stop them automatically. After downtime, one missed backup is attempted.",
+    "Sicherungen werden auf diesem Gerät erstellt, solange das Panel läuft. Ausgewählte Projekte müssen gestoppt sein; das Panel stoppt sie nicht automatisch. Nach einer Unterbrechung wird eine verpasste Sicherung versucht."
+  ],
+  "backupScheduleEnabled": [
+    "Увімкнути автоматичне резервування",
+    "Enable scheduled backups",
+    "Geplante Sicherungen aktivieren"
+  ],
+  "backupIntervalHours": [
+    "Інтервал, годин",
+    "Interval, hours",
+    "Intervall, Stunden"
+  ],
+  "nextBackupAt": ["Наступна спроба", "Next attempt", "Nächster Versuch"],
+  "lastBackupAt": ["Остання спроба", "Last attempt", "Letzter Versuch"],
+  "noScheduledBackupYet": [
+    "Запусків ще не було.",
+    "No attempts yet.",
+    "Noch keine Versuche."
+  ],
+  "backupScheduleSaved": [
+    "Розклад збережено.",
+    "Schedule saved.",
+    "Zeitplan gespeichert."
+  ],
+  "backupScheduleSkipped": [
+    "Заплановану копію пропущено: проєкт працює або інша операція ще триває.",
+    "Scheduled backup skipped: a project is running or another operation is in progress.",
+    "Geplante Sicherung übersprungen: Ein Projekt läuft oder ein anderer Vorgang ist aktiv."
+  ],
+  "backupScheduleFailed": [
+    "Не вдалося створити заплановану копію.",
+    "Scheduled backup failed.",
+    "Geplante Sicherung fehlgeschlagen."
+  ],
+  "backupScheduleInterrupted": [
+    "Попередню спробу перервано завершенням панелі; готовність архіву не підтверджена.",
+    "The previous attempt was interrupted by panel shutdown; archive completion is unconfirmed.",
+    "Der vorherige Versuch wurde durch das Beenden des Panels unterbrochen; das Archiv ist nicht als vollständig bestätigt."
+  ],
+  "backupScheduleCompleted": [
+    "Заплановану копію збережено.",
+    "Scheduled backup saved.",
+    "Geplante Sicherung gespeichert."
+  ],
+  "backupScheduleDisabled": [
+    "Розклад вимкнено",
+    "Schedule disabled",
+    "Zeitplan deaktiviert"
+  ],
+  "backupScheduleProjectMissing": [
+    "Вибраний проєкт більше не існує. Приберіть його з розкладу.",
+    "A selected project no longer exists. Remove it from the schedule.",
+    "Ein ausgewähltes Projekt existiert nicht mehr. Entfernen Sie es aus dem Zeitplan."
+  ],
   "localBackupRetention": [
     "Зберігати останні N локальних архівів",
     "Keep the last N local archives",

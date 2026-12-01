@@ -81,7 +81,7 @@ export async function createApp(root?: string) {
   const telegram = new TelegramService(store, paths, manager, monitor);
   await telegramRoutes(app, telegram);
   const backups = new BackupService(store, paths, manager);
-  await backupRoutes(app, backups, telegram);
+  const backupSchedule = await backupRoutes(app, backups, telegram);
   const notifications = new Notifications(store, telegram);
   await notificationRoutes(app, notifications);
   const frontend = join(codeRoot, "frontend", "dist");
@@ -89,6 +89,7 @@ export async function createApp(root?: string) {
     await serveFrontend(app, frontend);
   }
   app.addHook("onClose", async () => {
+    await backupSchedule.stop();
     monitor.stop();
     closeTerminals();
     await closeNgrok();
@@ -106,6 +107,7 @@ export async function createApp(root?: string) {
     monitor,
     telegram,
     backups,
+    backupSchedule,
     notifications,
   };
 }

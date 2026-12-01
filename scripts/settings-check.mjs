@@ -24,13 +24,21 @@ try {
     username: "settings-qa",
     password: "settings-qa-password-2026",
   };
+  let csrf;
   for (const endpoint of ["/api/setup", "/api/auth/login"]) {
     const response = await context.request.post(base + endpoint, {
       headers: { Origin: base },
       data: credentials,
     });
     assert.equal(response.status(), 200, await response.text());
+    if (endpoint === "/api/auth/login") csrf = (await response.json()).csrf;
   }
+  const projectResponse = await context.request.post(base + "/api/projects", {
+    headers: { Origin: base, "X-CSRF-Token": csrf },
+    data: { name: "scheduled-qa", template: "empty", port: null },
+  });
+  assert.equal(projectResponse.status(), 200, await projectResponse.text());
+  const projectId = (await projectResponse.json()).id;
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -55,9 +63,17 @@ try {
   assert.equal(store.get("monitorSeconds"), 12);
   assert.equal(store.get("historySamples"), 600);
 
-  await page.locator("#backupSettings input").fill("8");
+  await page.locator("#backupSettings > .settings-inline-form input").fill("8");
   await save("#backupSettings", "/backups/local/retention");
   assert.equal(store.get("localBackupRetention"), 8);
+  await page
+    .locator("#backupSchedule input[name=backupScheduleEnabled]")
+    .check();
+  await page.locator("#backupSchedule input[name=intervalHours]").fill("6");
+  await page.locator("#backupSchedule input[name=projectIds]").check();
+  await save("#backupSchedule", "/backups/schedule");
+  assert.equal(store.get("backupSchedule").enabled, true);
+  assert.deepEqual(store.get("backupSchedule").projectIds, [projectId]);
 
   await page
     .locator("#ngrok-settings input[name=token]")
@@ -86,7 +102,25 @@ try {
 
   await page.reload();
   await page.locator("#ngrok-settings input[name=apiPort]").waitFor();
-  assert.equal(await page.locator("#backupSettings input").inputValue(), "8");
+  assert.equal(
+    await page
+      .locator("#backupSettings > .settings-inline-form input")
+      .inputValue(),
+    "8",
+  );
+  await page.locator("#backupSchedule input[name=intervalHours]").waitFor();
+  assert.equal(
+    await page
+      .locator("#backupSchedule input[name=intervalHours]")
+      .inputValue(),
+    "6",
+  );
+  assert.equal(
+    await page
+      .locator("#backupSchedule input[name=backupScheduleEnabled]")
+      .isChecked(),
+    true,
+  );
   assert.equal(
     await page.locator("#monitoringSettings input").first().inputValue(),
     "12",
@@ -137,7 +171,7 @@ try {
   assert.equal(await page.locator('aside a[href="/files"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: real API persistence for monitoring, backup retention, ngrok config and notification rules; Settings reload, theme, legacy Telegram link, removed /files; layouts at 360/393/430/768/1440px.",
+    "PASS: real API persistence for monitoring, backup retention and schedule, ngrok config and notification rules; Settings reload, theme, legacy Telegram link, removed /files; layouts at 360/393/430/768/1440px.",
   );
 } finally {
   await browser?.close();

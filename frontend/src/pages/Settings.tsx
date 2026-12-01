@@ -5,6 +5,7 @@ import { useLocale } from "../context";
 import { useLocation } from "react-router-dom";
 import Integrations, { NgrokSettings } from "./Integrations";
 import { NotificationSettings } from "./Notifications";
+import { BackupScheduleSettings } from "./BackupScheduleSettings";
 
 export function Settings() {
   const { t, language } = useLocale();
@@ -364,6 +365,7 @@ export function Settings() {
             {feedbackSection === "backupSettings" && (
               <Notice error={error} message={message} />
             )}
+            <BackupScheduleSettings />
           </section>
 
           <section className="panel settings-section" id="integrations">

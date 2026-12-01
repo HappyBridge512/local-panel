@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Notice, bytes } from "../components";
 import { useLocale } from "../context";
@@ -64,6 +65,9 @@ export default function Backups() {
           <h1>{t("backups")}</h1>
           <p>{t("backupHint")}</p>
         </div>
+        <Link className="text-link" to="/settings#backupSchedule">
+          {t("backupSchedule")}
+        </Link>
       </header>
       <Notice error={error} message={message} />
       <Notice message="backupSecretsWarning" />

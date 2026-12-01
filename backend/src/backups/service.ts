@@ -196,7 +196,7 @@ export class BackupService {
     }
   }
   async create(ids = allProjects(this.store).map((p) => p.id)) {
-    if (this.busy) throw new AppError("operationBusy");
+    if (this.busy || maintenance.active) throw new AppError("operationBusy");
     this.busy = true;
     const stage = await mkdtemp(join(this.paths.temp, "backup-")),
       content = join(stage, "content"),

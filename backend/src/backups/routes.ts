@@ -12,21 +12,37 @@ import type {
 import { AppError } from "../errors.ts";
 import { cleanupLater } from "../cleanup.ts";
 import { safePath } from "../paths.ts";
+import { BackupSchedule } from "./schedule.ts";
 export async function backupRoutes(
   app: FastifyInstance,
   service: BackupService,
   telegram: TelegramService,
 ) {
   const store = service.store;
+  let localWriting = false;
+  const withLocalWrite = async <T>(action: () => Promise<T>): Promise<T> => {
+    if (localWriting) throw new AppError("operationBusy", 409);
+    localWriting = true;
+    try {
+      return await action();
+    } finally {
+      localWriting = false;
+    }
+  };
   const localArchives = async () => {
     const records = [];
     for (const name of await readdir(service.paths.backups)) {
       const id = name.endsWith(".zip") ? name.slice(0, -4) : "";
       if (!z.uuid().safeParse(id).success) continue;
-      const path = await safePath(service.paths.backups, name),
-        info = await stat(path);
-      if (info.isFile())
-        records.push({ id, created: info.mtimeMs, size: info.size });
+      try {
+        const path = await safePath(service.paths.backups, name),
+          info = await stat(path);
+        if (info.isFile())
+          records.push({ id, created: info.mtimeMs, size: info.size });
+      } catch (error) {
+        // Retention can remove an archive while the catalogue is being read.
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
     }
     return records.sort((a, b) => b.created - a.created);
   };
@@ -184,38 +200,47 @@ export async function backupRoutes(
     retention: store.get("localBackupRetention", 10),
     archives: await localArchives(),
   }));
+  const createLocal = (projectIds?: string[]) =>
+    withLocalWrite(async () => {
+      const archive = await service.create(projectIds),
+        id = randomUUID(),
+        target = join(service.paths.backups, id + ".zip");
+      try {
+        await rename(archive.path, target);
+        await archive.cleanup();
+      } catch (error) {
+        await archive.cleanup();
+        throw error;
+      }
+      const info = await stat(target);
+      const removed = await pruneLocalArchives();
+      store.event("backup", "backupSaved");
+      return {
+        id,
+        created: info.mtimeMs,
+        size: info.size,
+        retention: store.get("localBackupRetention", 10),
+        removed,
+      };
+    });
+  const schedule = new BackupSchedule(store, createLocal);
+  app.get("/api/backups/schedule", async () => schedule.read());
+  app.put("/api/backups/schedule", async (req) => schedule.configure(req.body));
   app.post("/api/backups/local", async (req) => {
     const { projectIds } = z
-        .object({ projectIds: z.array(z.uuid()).max(100).optional() })
-        .parse(req.body || {}),
-      archive = await service.create(projectIds),
-      id = randomUUID(),
-      target = join(service.paths.backups, id + ".zip");
-    try {
-      await rename(archive.path, target);
-      await archive.cleanup();
-    } catch (error) {
-      await archive.cleanup();
-      throw error;
-    }
-    const info = await stat(target);
-    const removed = await pruneLocalArchives();
-    store.event("backup", "backupSaved");
-    return {
-      id,
-      created: info.mtimeMs,
-      size: info.size,
-      retention: store.get("localBackupRetention", 10),
-      removed,
-    };
+      .object({ projectIds: z.array(z.uuid()).max(100).optional() })
+      .parse(req.body || {});
+    return createLocal(projectIds);
   });
   app.put("/api/backups/local/retention", async (req) => {
     const { retention } = z
       .object({ retention: z.number().int().min(1).max(100) })
       .parse(req.body);
-    store.set("localBackupRetention", retention);
-    const removed = await pruneLocalArchives();
-    return { retention, removed };
+    return withLocalWrite(async () => {
+      store.set("localBackupRetention", retention);
+      const removed = await pruneLocalArchives();
+      return { retention, removed };
+    });
   });
   app.get("/api/backups/local/:id/download", async (req, reply) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params),
@@ -237,13 +262,15 @@ export async function backupRoutes(
     return service.inspect(await readFile(path));
   });
   app.delete("/api/backups/local/:id", async (req) => {
-    const { id } = z.object({ id: z.uuid() }).parse(req.params),
-      path = await safePath(service.paths.backups, id + ".zip"),
-      info = await stat(path);
-    if (!info.isFile()) throw new AppError("notFound", 404);
-    await unlink(path);
-    store.event("backup", "backupDeleted");
-    return { ok: true };
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return withLocalWrite(async () => {
+      const path = await safePath(service.paths.backups, id + ".zip"),
+        info = await stat(path);
+      if (!info.isFile()) throw new AppError("notFound", 404);
+      await unlink(path);
+      store.event("backup", "backupDeleted");
+      return { ok: true };
+    });
   });
   app.post(
     "/api/backups/inspect",
@@ -332,4 +359,5 @@ export async function backupRoutes(
     store.db.prepare("DELETE FROM telegram_archives WHERE id=?").run(id);
     return { ok: true };
   });
+  return schedule;
 }

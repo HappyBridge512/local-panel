@@ -17,6 +17,7 @@ import { allProjects, project } from "./model.ts";
 import { AppError } from "../errors.ts";
 import { maintenance } from "../maintenance.ts";
 import { safePath } from "../paths.ts";
+import type { BackupScheduleRecord } from "../backups/schedule.ts";
 export type Runtime = {
   pid: number;
   token: string;
@@ -291,6 +292,20 @@ export class ProcessManager {
               .run(id);
         this.store.db.prepare("DELETE FROM events WHERE source=?").run(id);
         this.store.db.prepare("DELETE FROM projects WHERE id=?").run(id);
+        const schedule = this.store.get<BackupScheduleRecord | null>(
+          "backupSchedule",
+          null,
+        );
+        if (schedule?.projectIds.includes(id)) {
+          schedule.projectIds = schedule.projectIds.filter(
+            (projectId) => projectId !== id,
+          );
+          if (!schedule.projectIds.length) {
+            schedule.enabled = false;
+            schedule.nextRunAt = null;
+          }
+          this.store.set("backupSchedule", schedule);
+        }
         this.store.event("projects", `projectDeleted:${p.name}`);
       });
     } catch (error) {
