@@ -1,4 +1,24 @@
 import { useLocale } from "./context";
+import { Icon } from "./Icon";
+import type { ButtonHTMLAttributes } from "react";
+
+export function IconButton({
+  icon,
+  label,
+  className = "",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: string; label: string }) {
+  return (
+    <button
+      {...props}
+      className={"icon-button " + className}
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
 import type { ReactNode } from "react";
 import { useState } from "react";
 export function Field({

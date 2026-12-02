@@ -239,6 +239,49 @@ export default function Integrations({
               </button>
             </div>
           </form>
+          {state.diagnostics && (
+            <details className="settings-details mt-4">
+              <summary>{t("telegramDiagnostics")}</summary>
+              <p>
+                {t("connection" + state.diagnostics.state)}
+                {state.diagnostics.username
+                  ? " · @" + state.diagnostics.username
+                  : ""}
+              </p>
+              <dl>
+                {["lastSuccess", "lastUpdate", "lastError", "nextRetry"].map(
+                  (key) => (
+                    <div key={key}>
+                      <dt>
+                        {t(
+                          {
+                            lastSuccess: "telegramLastSuccess",
+                            lastUpdate: "telegramLastUpdate",
+                            lastError: "telegramLastError",
+                            nextRetry: "telegramNextRetry",
+                          }[key]!,
+                        )}
+                      </dt>
+                      <dd>
+                        {state.diagnostics[key]
+                          ? key === "lastError"
+                            ? t(state.diagnostics[key])
+                            : new Date(state.diagnostics[key]).toLocaleString()
+                          : "—"}
+                      </dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(load)}
+              >
+                {t("refresh")}
+              </button>
+            </details>
+          )}
         </section>
       ) : (
         <>

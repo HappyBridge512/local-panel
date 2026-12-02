@@ -198,10 +198,11 @@ export class BackupService {
   async create(ids = allProjects(this.store).map((p) => p.id)) {
     if (this.busy || maintenance.active) throw new AppError("operationBusy");
     this.busy = true;
-    const stage = await mkdtemp(join(this.paths.temp, "backup-")),
-      content = join(stage, "content"),
-      zip = join(stage, "backup.zip");
+    let stage: string | undefined;
     try {
+      stage = await mkdtemp(join(this.paths.temp, "backup-"));
+      const content = join(stage, "content"),
+        zip = join(stage, "backup.zip");
       await this.stopped(ids);
       await mkdir(content);
       await writeFile(join(stage, ".panel-temp"), "backup");
@@ -269,10 +270,10 @@ export class BackupService {
       this.store.event("backup", "backupCreated");
       return {
         path: zip,
-        cleanup: () => rm(stage, { recursive: true, force: true }),
+        cleanup: () => rm(stage!, { recursive: true, force: true }),
       };
     } catch (e) {
-      await rm(stage, { recursive: true, force: true });
+      if (stage) await rm(stage, { recursive: true, force: true });
       this.store.event("backup", "backupFailed", "ERROR");
       throw e;
     } finally {

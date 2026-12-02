@@ -5,6 +5,7 @@ import { bytes, Notice } from "../components";
 import { useLocale } from "../context";
 import { copyText } from "../clipboard";
 import { Sparkline } from "./Monitoring";
+import { ProjectAddress } from "../ProjectAddress";
 export function Dashboard() {
   const { t, language } = useLocale();
   const [system, setSystem] = useState<any>(null),
@@ -242,6 +243,7 @@ export function Dashboard() {
                     </td>
                     <td data-label={t("projectPort")}>
                       <code>{p.port || "—"}</code>
+                      <ProjectAddress project={p} />
                     </td>
                     <td>
                       <span className={"status " + p.runtime.status}>

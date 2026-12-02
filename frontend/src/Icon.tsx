@@ -1,4 +1,11 @@
 const shapes: Record<string, string> = {
+  start: "M8 4l12 8-12 8z",
+  stop: "M5 5h14v14H5z",
+  restart: "M20 7v5h-5 M20 12a8 8 0 10-2 6",
+  delete: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+  external: "M14 3h7v7 M21 3L10 14 M10 3H3v18h18v-7",
+  check: "M4 12l5 5L20 6",
+  checks: "M2 12l5 5L18 6 M12 17l9-9",
   dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   projects: "M3 7V4h6l3 3h9v13H3z",
   terminal: "M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4",

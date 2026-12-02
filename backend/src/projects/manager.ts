@@ -291,6 +291,17 @@ export class ProcessManager {
               .prepare(`DELETE FROM ${table} WHERE project_id=?`)
               .run(id);
         this.store.db.prepare("DELETE FROM events WHERE source=?").run(id);
+        if (
+          this.store.db
+            .prepare(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='telegram_outbox'",
+            )
+            .get()
+        ) {
+          this.store.db
+            .prepare("DELETE FROM telegram_outbox WHERE source=?")
+            .run(id);
+        }
         this.store.db.prepare("DELETE FROM projects WHERE id=?").run(id);
         const schedule = this.store.get<BackupScheduleRecord | null>(
           "backupSchedule",

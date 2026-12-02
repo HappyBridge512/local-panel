@@ -6,7 +6,14 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { api } from "../api";
-import { bytes, DeleteProjectDialog, Field, Notice } from "../components";
+import {
+  bytes,
+  DeleteProjectDialog,
+  Field,
+  Notice,
+  IconButton,
+} from "../components";
+import { ProjectAddress } from "../ProjectAddress";
 import { useLocale } from "../context";
 const Files = lazy(() => import("./Files"));
 const Terminal = lazy(() => import("./Terminal"));
@@ -138,11 +145,14 @@ export function Project() {
           <span className={"status " + project.runtime.status}>
             {t(project.runtime.status)}
           </span>
+          <ProjectAddress project={project} />
         </div>
         <div className="project-detail-actions">
           <div className="button-row">
             {["start", "stop", "restart"].map((a) => (
-              <button
+              <IconButton
+                icon={a}
+                label={t(a)}
                 key={a}
                 disabled={busy}
                 onClick={() =>
@@ -151,18 +161,16 @@ export function Project() {
                     await load();
                   })
                 }
-              >
-                {t(a)}
-              </button>
+              />
             ))}
           </div>
-          <button
+          <IconButton
+            icon="delete"
+            label={t("deleteProject")}
             className="danger"
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
-          >
-            {t("deleteProject")}
-          </button>
+          />
         </div>
       </header>
       <div className="tabs">
@@ -212,45 +220,61 @@ export function Project() {
         </Suspense>
       )}
       {tab === "overview" && (
-        <div className="dashboard-grid">
+        <div className="project-overview-layout">
           <section className="panel">
-            <h2>{t("overview")}</h2>
-            <dl>
-              <dt>PID</dt>
-              <dd>{project.runtime.pid || "—"}</dd>
-              <dt>{t("projectPort")}</dt>
-              <dd>{project.port || "—"}</dd>
-              <dt>{t("memory")}</dt>
-              <dd>
-                {project.runtime.memory == null
-                  ? t("unavailable")
-                  : bytes(project.runtime.memory)}
-              </dd>
-              <dt>{t("cpu")}</dt>
-              <dd>
-                {project.runtime.cpu == null
-                  ? t("unavailable")
-                  : project.runtime.cpu + "%"}
-              </dd>
-              <dt>{t("processUptime")}</dt>
-              <dd>{Math.floor(project.runtime.uptime)} s</dd>
-              <dt>{t("autostart")}</dt>
-              <dd>{t(project.autostart ? "enabled" : "disabled")}</dd>
+            <div className="section-head">
+              <h2>{t("overview")}</h2>
+              <IconButton
+                icon="restart"
+                label={t("refresh")}
+                onClick={() => void act(load)}
+                disabled={busy}
+              />
+            </div>
+            <dl className="project-metrics">
+              {[
+                ["PID", project.runtime.pid || "—"],
+                [t("projectPort"), project.port || "—"],
+                [
+                  t("memory"),
+                  project.runtime.memory == null
+                    ? t("unavailable")
+                    : bytes(project.runtime.memory),
+                ],
+                [
+                  t("cpu"),
+                  project.runtime.cpu == null
+                    ? t("unavailable")
+                    : project.runtime.cpu + "%",
+                ],
+                [t("processUptime"), Math.floor(project.runtime.uptime) + " s"],
+                [t("autostart"), t(project.autostart ? "enabled" : "disabled")],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
             </dl>
-            <button onClick={() => void act(load)} disabled={busy}>
-              {t("refresh")}
-            </button>
           </section>
           <section className="panel">
             <h2>{t("recent")}</h2>
-            {events.slice(0, 10).map((e) => (
-              <div className="event" key={e.id}>
-                <div>
-                  <strong>{t(e.message)}</strong>
-                  <small>{new Date(e.time).toLocaleString(language)}</small>
+            <div
+              className="project-events"
+              tabIndex={0}
+              role="region"
+              aria-label={t("recent")}
+            >
+              {!events.length && <p>{t("noEvents")}</p>}
+              {events.slice(0, 10).map((e) => (
+                <div className="event" key={e.id}>
+                  <div>
+                    <strong>{t(e.message)}</strong>
+                    <small>{new Date(e.time).toLocaleString(language)}</small>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </section>
         </div>
       )}
@@ -346,14 +370,21 @@ export function Project() {
                 });
               }}
             >
+              <p className="section-note">{t("npmCommandHint")}</p>
               <div className="form-grid">
                 <Field label="executable">
                   <input
                     name="executable"
+                    list="project-executables"
                     defaultValue={project.command.executable}
                     required
                   />
                 </Field>
+                <datalist id="project-executables">
+                  <option value="node" />
+                  <option value="npm" />
+                  <option value="python" />
+                </datalist>
                 <Field label="arguments">
                   <input
                     name="args"

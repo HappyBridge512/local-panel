@@ -5,6 +5,10 @@ import type { TelegramService } from "./integrations/telegram.ts";
 import { translate } from "./locale.ts";
 import { appendLog } from "./projects/logs.ts";
 import { join } from "node:path";
+import {
+  TelegramRequestError,
+  telegramOwner,
+} from "./integrations/telegram-api.ts";
 export const notificationEvents = [
   "projectCrashed",
   "projectRestarting",
@@ -14,6 +18,7 @@ export const notificationEvents = [
   "highMemory",
   "ngrokDisconnected",
   "backupFailed",
+  "backupResumeFailed",
   "backupScheduleFailed",
   "backupScheduleSkipped",
   "backupScheduleInterrupted",
@@ -33,6 +38,29 @@ export class Notifications {
     store.db.exec(
       "CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY,event_id INTEGER UNIQUE,time INTEGER,level TEXT,source TEXT,message TEXT,read INTEGER NOT NULL DEFAULT 0)",
     );
+    store.db.exec(`CREATE TABLE IF NOT EXISTS telegram_outbox(
+      id INTEGER PRIMARY KEY, event_id INTEGER UNIQUE, time INTEGER NOT NULL,
+      source TEXT NOT NULL, message TEXT NOT NULL, level TEXT NOT NULL,
+      bot_id TEXT NOT NULL, chat_id TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+      next_attempt INTEGER NOT NULL DEFAULT 0, last_error TEXT
+    );`);
+    // A previous process may have sent the request before crashing. Do not
+    // automatically duplicate it; expose an explicit retry decision instead.
+    store.db.exec(
+      "UPDATE telegram_outbox SET state='uncertain',last_error='telegramDeliveryUncertain' WHERE state='sending'",
+    );
+    telegram.delivery = {
+      status: () => this.deliveryStatus(),
+      retry: () => this.retryDelivery(),
+      rules: () => this.rules(),
+      setRule: (key, enabled) => {
+        if (!notificationEvents.includes(key)) throw new Error("invalidInput");
+        const rules = this.rules();
+        rules[key] = { ...rules[key], telegram: enabled };
+        store.set("notificationRules", rules);
+      },
+    };
     if (store.get<number | null>("notificationCursor", null) === null) {
       const last = store.db
         .prepare("SELECT COALESCE(MAX(id),0) AS id FROM events")
@@ -72,28 +100,126 @@ export class Notifications {
         );
         const key = String(row.message),
           rule = rules[key];
-        if (rule?.panel)
-          this.store.db
-            .prepare(
-              "INSERT OR IGNORE INTO notifications(event_id,time,level,source,message) VALUES(?,?,?,?,?)",
-            )
-            .run(row.id, row.time, row.level, row.source, row.message);
-        if (rule?.telegram && this.telegram.config?.enabled)
-          try {
-            await this.telegram.send(
-              translate(this.store.get("language", "uk"), key),
-            );
-          } catch {
-            this.store.event("notifications", "notificationFailed", "WARNING");
+        this.store.transaction(() => {
+          if (rule?.panel)
+            this.store.db
+              .prepare(
+                "INSERT OR IGNORE INTO notifications(event_id,time,level,source,message) VALUES(?,?,?,?,?)",
+              )
+              .run(row.id, row.time, row.level, row.source, row.message);
+          if (rule?.telegram && this.telegram.config?.enabled) {
+            const owner = telegramOwner(this.telegram.config);
+            this.store.db
+              .prepare(
+                "INSERT OR IGNORE INTO telegram_outbox(event_id,time,source,message,level,bot_id,chat_id) VALUES(?,?,?,?,?,?,?)",
+              )
+              .run(
+                row.id,
+                row.time,
+                row.source,
+                key,
+                row.level,
+                owner.botId,
+                owner.chatId,
+              );
           }
-        this.store.set("notificationCursor", row.id);
+          this.store.set("notificationCursor", row.id);
+        });
       }
       this.store.db.exec(
         "DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 1000)",
       );
+      await this.deliver();
     } finally {
       this.running = false;
     }
+  }
+  deliveryStatus() {
+    const config = this.telegram.config;
+    if (!config) return [];
+    const owner = telegramOwner(config);
+    return this.store.db
+      .prepare(
+        "SELECT state,COUNT(*) AS count,MIN(next_attempt) AS nextAttempt FROM telegram_outbox WHERE bot_id=? AND chat_id=? GROUP BY state",
+      )
+      .all(owner.botId, owner.chatId);
+  }
+  retryDelivery() {
+    const config = this.telegram.config;
+    if (!config) return 0;
+    const owner = telegramOwner(config);
+    return Number(
+      this.store.db
+        .prepare(
+          "UPDATE telegram_outbox SET state='pending',attempts=0,next_attempt=0 WHERE bot_id=? AND chat_id=? AND state IN ('failed','uncertain')",
+        )
+        .run(owner.botId, owner.chatId).changes,
+    );
+  }
+  private async deliver() {
+    const config = this.telegram.config;
+    if (!config?.enabled) return;
+    const owner = telegramOwner(config);
+    const rows = this.store.db
+      .prepare(
+        "SELECT * FROM telegram_outbox WHERE bot_id=? AND chat_id=? AND state='pending' AND next_attempt<=? ORDER BY id LIMIT 5",
+      )
+      .all(owner.botId, owner.chatId, Date.now());
+    for (const row of rows) {
+      this.store.db
+        .prepare(
+          "UPDATE telegram_outbox SET state='sending',attempts=attempts+1 WHERE id=?",
+        )
+        .run(row.id);
+      try {
+        const name =
+          this.store.db
+            .prepare("SELECT name FROM projects WHERE id=?")
+            .get(row.source)?.name || row.source;
+        await this.telegram.rpcFor(config, "sendMessage", {
+          chat_id: config.chatId,
+          text: `${row.level} · ${name}\n${translate(this.store.get("language", "uk"), String(row.message))}\n${new Date(Number(row.time)).toISOString()}`,
+        });
+        this.store.db
+          .prepare(
+            "UPDATE telegram_outbox SET state='delivered',last_error=NULL WHERE id=?",
+          )
+          .run(row.id);
+      } catch (error) {
+        const typed = error instanceof TelegramRequestError ? error : null;
+        const state = typed?.uncertain
+          ? "uncertain"
+          : typed?.retryable && Number(row.attempts) < 5
+            ? "pending"
+            : "failed";
+        const delay = Math.max(
+          typed?.retryAfter || 0,
+          Math.min(3600, 15 * 2 ** Number(row.attempts)),
+        );
+        this.store.db
+          .prepare(
+            "UPDATE telegram_outbox SET state=?,next_attempt=?,last_error=? WHERE id=?",
+          )
+          .run(
+            state,
+            Date.now() + delay * 1000,
+            typed?.code || "telegramRequestFailed",
+            row.id,
+          );
+        this.store.event("notifications", "notificationFailed", "WARNING");
+        // Respect server throttling across the whole destination, not per row.
+        if (typed?.retryAfter)
+          this.store.db
+            .prepare(
+              "UPDATE telegram_outbox SET next_attempt=MAX(next_attempt,?) WHERE bot_id=? AND chat_id=? AND state='pending'",
+            )
+            .run(Date.now() + delay * 1000, owner.botId, owner.chatId);
+        break;
+      }
+    }
+    this.store.db.exec(
+      "DELETE FROM telegram_outbox WHERE state='delivered' AND id NOT IN (SELECT id FROM telegram_outbox WHERE state='delivered' ORDER BY id DESC LIMIT 1000)",
+    );
   }
   start() {
     const tick = async () => {
@@ -129,6 +255,11 @@ export async function notificationRoutes(
           .all();
   });
   app.get("/api/notifications/rules", async () => service.rules());
+  app.get("/api/notifications/delivery", async () => service.deliveryStatus());
+  app.post("/api/notifications/delivery/retry", async (req) => {
+    z.object({ confirm: z.literal(true) }).parse(req.body);
+    return { updated: service.retryDelivery() };
+  });
   app.put("/api/notifications/rules", async (req) => {
     const rules = z
       .record(
@@ -147,5 +278,11 @@ export async function notificationRoutes(
       .prepare("UPDATE notifications SET read=1 WHERE id=?")
       .run(id);
     return { ok: true };
+  });
+  app.post("/api/notifications/read-all", async () => {
+    const result = service.store.db
+      .prepare("UPDATE notifications SET read=1 WHERE read=0")
+      .run();
+    return { ok: true, updated: Number(result.changes) };
   });
 }

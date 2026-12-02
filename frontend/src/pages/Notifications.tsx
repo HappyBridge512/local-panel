@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Field, Notice } from "../components";
+import { Field, Notice, IconButton } from "../components";
+import { Icon } from "../Icon";
 import { useLocale } from "../context";
 
 export function NotificationSettings() {
@@ -103,9 +104,11 @@ export default function Notifications() {
   const [search, setSearch] = useState("");
   const [readState, setReadState] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [delivery, setDelivery] = useState<any[]>([]);
   const load = async () => {
     try {
       setEvents(await api("/notifications" + (level ? "?level=" + level : "")));
+      setDelivery(await api("/notifications/delivery"));
     } finally {
       setLoading(false);
     }
@@ -118,11 +121,16 @@ export default function Notifications() {
     );
     return () => clearInterval(timer);
   }, [level]);
-  const markRead = async (id: number) => {
+  const markRead = async (id?: number) => {
     setBusy(true);
     setError("");
     try {
-      await api("/notifications/" + id + "/read", "POST");
+      await api(
+        id == null
+          ? "/notifications/read-all"
+          : "/notifications/" + id + "/read",
+        "POST",
+      );
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -165,9 +173,12 @@ export default function Notifications() {
         {new Date(event.time).toLocaleString(language)}
       </time>
       {!event.read && (
-        <button disabled={busy} onClick={() => void markRead(event.id)}>
-          {t("markRead")}
-        </button>
+        <IconButton
+          icon="check"
+          label={t("markRead")}
+          disabled={busy}
+          onClick={() => void markRead(event.id)}
+        />
       )}
     </div>
   );
@@ -178,11 +189,54 @@ export default function Notifications() {
           <h1>{t("notifications")}</h1>
           <p>{t("notificationHint")}</p>
         </div>
-        <Link className="text-link" to="/settings#notificationRules">
-          {t("notificationRules")}
-        </Link>
+        <div className="button-row">
+          <button disabled={busy || loading} onClick={() => void markRead()}>
+            <Icon name="checks" /> {t("markAllRead")}
+          </button>
+          <Link className="text-link" to="/settings#notificationRules">
+            {t("notificationRules")}
+          </Link>
+        </div>
       </header>
       <Notice error={error} />
+      {delivery.length > 0 && (
+        <section className="panel mb-6">
+          <div className="section-head">
+            <h2>{t("telegramDelivery")}</h2>
+            {delivery.some((d) =>
+              ["failed", "uncertain"].includes(d.state),
+            ) && (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (!window.confirm(t("telegramRetryWarning"))) return;
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await api("/notifications/delivery/retry", "POST", {
+                      confirm: true,
+                    });
+                    await load();
+                  } catch (e) {
+                    setError((e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {t("telegramRetryDelivery")}
+              </button>
+            )}
+          </div>
+          <div className="button-row">
+            {delivery.map((d) => (
+              <span key={d.state}>
+                {t("delivery" + d.state)}: <strong>{d.count}</strong>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="panel">
         <div className="notification-filters">
           <Field label="searchEvents">

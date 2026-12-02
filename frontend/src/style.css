@@ -614,6 +614,95 @@ nav {
   margin-top: 14px;
   padding-top: 12px;
 }
+
+/* Compact, labelled controls and project connection/overview layout. */
+.icon-button,
+button.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: transparent;
+}
+.icon-button:hover {
+  background: var(--panel);
+  border-color: var(--accent);
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+button.icon-button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.project-lan-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  color: var(--accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.project-lan-link svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.project-summary .project-lan-link {
+  margin: 0 0 12px;
+}
+.project-table .project-summary .project-lan-link {
+  margin-bottom: 0;
+}
+.project-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.project-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin: 8px 0 0;
+}
+.project-metrics dt {
+  margin: 0 0 8px;
+}
+.project-metrics dd {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.project-events {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.project-events .event {
+  padding: 12px 0;
+}
+@media (max-width: 1000px) {
+  .project-overview-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .project-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
 .project-detail-actions {
   display: flex;
   align-items: center;
@@ -682,12 +771,12 @@ nav {
     flex-wrap: wrap;
     gap: 10px 18px;
   }
-  .project-card .button-row button,
+  .project-card .button-row button:not(.icon-button),
   .project-card .button-row .text-link {
     flex: 1 1 calc(50% - 8px);
     text-align: center;
   }
-  .project-danger .danger {
+  .project-danger .danger:not(.icon-button) {
     width: 100%;
     min-height: 44px;
   }
@@ -697,9 +786,9 @@ nav {
     flex-wrap: wrap;
   }
   .project-detail-actions > .button-row {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
   }
-  .project-detail-actions > .danger {
+  .project-detail-actions > .danger:not(.icon-button) {
     width: 100%;
   }
   .confirm-dialog {

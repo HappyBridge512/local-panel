@@ -325,10 +325,17 @@ export default function Backups() {
         <p>{t("telegramDeleteLimited")}</p>
         {archives.map((a) => (
           <div className="session" key={a.id}>
-            <span>{new Date(a.time).toLocaleString(language)}</span>
+            <span>
+              {new Date(a.time).toLocaleString(language)}
+              {!a.owned && (
+                <small className="block">
+                  {t("telegramArchiveOwnerMismatch")}
+                </small>
+              )}
+            </span>
             <button
               className="danger"
-              disabled={busy}
+              disabled={busy || !a.owned}
               onClick={() => {
                 if (window.confirm(t("deleteConfirm")))
                   void act(async () => {

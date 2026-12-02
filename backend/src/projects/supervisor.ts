@@ -17,6 +17,7 @@ import { project, projectTables } from "./model.ts";
 import { resolveCommand } from "./commands.ts";
 import { appendLog } from "./logs.ts";
 import { safePath } from "../paths.ts";
+import { signalProcessTree } from "./signals.ts";
 const id = process.argv[2];
 if (!/^[a-f0-9-]{36}$/.test(id || "")) process.exit(1);
 const paths = makePaths(),
@@ -68,8 +69,7 @@ function update(next: string, message: string, level = "INFO") {
 function signal(signal: NodeJS.Signals) {
   if (!child?.pid) return;
   try {
-    if (process.platform === "win32") child.kill(signal);
-    else process.kill(-child.pid, signal);
+    signalProcessTree(child.pid, signal);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e;
   }

@@ -30,6 +30,7 @@ import {
 import { ProcessManager } from "./manager.ts";
 import { runCommand, resolveCommand } from "./commands.ts";
 import { appendLog } from "./logs.ts";
+import { projectLanUrls } from "./addresses.ts";
 const idSchema = z.object({ id: z.uuid() });
 async function portFree(port: number) {
   return new Promise<boolean>((resolve) => {
@@ -70,13 +71,19 @@ export async function projectRoutes(
     Promise.all(
       allProjects(store).map(async (p) => ({
         ...p,
+        lanUrls: projectLanUrls(p.port),
         runtime: await manager.status(p.id),
       })),
     ),
   );
   app.get("/api/projects/:id", async (req) => {
     const { id } = idSchema.parse(req.params);
-    return { ...project(store, id), runtime: await manager.status(id) };
+    const p = project(store, id);
+    return {
+      ...p,
+      lanUrls: projectLanUrls(p.port),
+      runtime: await manager.status(id),
+    };
   });
   app.delete("/api/projects/:id", async (req) => {
     const { id } = idSchema.parse(req.params);

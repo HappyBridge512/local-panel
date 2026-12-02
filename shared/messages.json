@@ -1,4 +1,219 @@
 {
+  "logs": ["Журнали", "Logs", "Protokolle"],
+  "telegramUnauthorized": [
+    "Telegram: токен недійсний. Перевірте налаштування бота.",
+    "Telegram token is invalid. Check bot settings.",
+    "Telegram-Token ungültig. Bot-Einstellungen prüfen."
+  ],
+  "telegramForbidden": [
+    "Telegram заборонив доступ. Перевірте чат і права бота.",
+    "Telegram denied access. Check the chat and bot permissions.",
+    "Telegram verweigert den Zugriff. Chat und Bot-Rechte prüfen."
+  ],
+  "telegramConflict": [
+    "Конфлікт Telegram: інший процес отримує updates або налаштований webhook.",
+    "Telegram conflict: another process is polling or a webhook is configured.",
+    "Telegram-Konflikt: anderer Polling-Prozess oder Webhook aktiv."
+  ],
+  "telegramWebhookConflict": [
+    "У бота активний webhook. Вимкніть його перед використанням polling цієї панелі.",
+    "This bot has an active webhook. Remove it before using panel polling.",
+    "Der Bot hat einen aktiven Webhook. Vor Panel-Polling entfernen."
+  ],
+  "telegramRateLimited": [
+    "Telegram обмежив частоту запитів. Повтор відкладено.",
+    "Telegram rate limit reached. Retry is deferred.",
+    "Telegram-Anfragelimit erreicht. Wiederholung verschoben."
+  ],
+  "telegramUnavailable": [
+    "Telegram недоступний або відповідь не отримана.",
+    "Telegram is unavailable or no response was received.",
+    "Telegram ist nicht erreichbar oder hat nicht geantwortet."
+  ],
+  "telegramArchiveOwnerMismatch": [
+    "Архів належить іншому боту/чату або його власник невідомий. Видалення заблоковане.",
+    "Archive belongs to another bot/chat or its owner is unknown. Deletion is blocked.",
+    "Archiv gehört zu anderem Bot/Chat oder Besitzer unbekannt. Löschen gesperrt."
+  ],
+  "telegramRestoreComplete": [
+    "Архів відновлено. Проєкти залишилися зупиненими. Telegram-конфігурацію буде перечитано; адреса чату або бот можуть змінитися. Для решти системних налаштувань перезапустіть панель.",
+    "Archive restored. Projects remain stopped. Telegram configuration will reload; the bot or chat may change. Restart the panel for other system settings.",
+    "Archiv wiederhergestellt. Projekte bleiben gestoppt. Telegram-Konfiguration wird neu geladen; Bot oder Chat können sich ändern. Panel für weitere Systemeinstellungen neu starten."
+  ],
+  "telegramDeliveryUncertain": [
+    "Результат доставки невідомий. Автоматичного повтору не буде.",
+    "Delivery outcome is unknown. No automatic retry.",
+    "Zustellstatus unbekannt. Keine automatische Wiederholung."
+  ],
+  "telegramRetryWarning": [
+    "Повторити невдалі доставки? Повідомлення з невідомим результатом могли вже надійти; можливі дублікати.",
+    "Retry failed deliveries? Messages with unknown outcomes may already have arrived; duplicates are possible.",
+    "Fehlgeschlagene Zustellungen wiederholen? Unklare Zustellungen können bereits angekommen sein; Duplikate sind möglich."
+  ],
+  "telegramRetryDelivery": [
+    "Повторити доставку",
+    "Retry delivery",
+    "Zustellung wiederholen"
+  ],
+  "telegramDelivery": [
+    "Доставка в Telegram",
+    "Telegram delivery",
+    "Telegram-Zustellung"
+  ],
+  "deliverypending": ["Очікують", "Pending", "Ausstehend"],
+  "deliverysending": ["Надсилаються", "Sending", "Wird gesendet"],
+  "deliverydelivered": ["Доставлені", "Delivered", "Zugestellt"],
+  "deliveryfailed": ["Помилка", "Failed", "Fehlgeschlagen"],
+  "deliveryuncertain": [
+    "Результат невідомий",
+    "Outcome unknown",
+    "Ergebnis unbekannt"
+  ],
+  "projectStartFailed": [
+    "Процес завершився або перезапускається після запуску. Перевірте stderr проєкту.",
+    "Process exited or is restarting after launch. Check project stderr.",
+    "Prozess nach Start beendet oder im Neustart. Projekt-stderr prüfen."
+  ],
+  "telegramCancelled": ["Скасовано.", "Cancelled.", "Abgebrochen."],
+  "telegramCancelledQueued": [
+    "Підтвердження й завдання в черзі скасовано. Операція, яка вже виконується, завершиться безпечним способом.",
+    "Pending confirmations and queued jobs cancelled. An active operation will finish safely.",
+    "Bestätigungen und wartende Aufgaben abgebrochen. Aktive Operation wird sicher abgeschlossen."
+  ],
+  "telegramOperation": [
+    "Операція Telegram",
+    "Telegram operation",
+    "Telegram-Operation"
+  ],
+  "telegramJobQueued": [
+    "Завдання прийнято. Стан: /status",
+    "Job accepted. Status: /status",
+    "Aufgabe angenommen. Status: /status"
+  ],
+  "telegramJobInterrupted": [
+    "Операцію перервано перезапуском панелі. Перевірте результат перед повтором.",
+    "Operation interrupted by panel restart. Check the outcome before retrying.",
+    "Operation durch Panel-Neustart unterbrochen. Ergebnis vor Wiederholung prüfen."
+  ],
+  "jobStatequeued": ["У черзі", "Queued", "In Warteschlange"],
+  "jobStaterunning": ["Виконується", "Running", "Läuft"],
+  "jobStatecompleted": ["Завершено", "Completed", "Abgeschlossen"],
+  "jobStatefailed": ["Помилка", "Failed", "Fehlgeschlagen"],
+  "jobStateinterrupted": ["Перервано", "Interrupted", "Unterbrochen"],
+  "jobStatecancelled": ["Скасовано", "Cancelled", "Abgebrochen"],
+  "telegramInspecting": [
+    "Перевіряю архів…",
+    "Inspecting archive…",
+    "Archiv wird geprüft…"
+  ],
+  "telegramUnknownCommand": [
+    "Невідома команда. /help — перелік можливостей.",
+    "Unknown command. /help lists available actions.",
+    "Unbekannter Befehl. /help zeigt verfügbare Aktionen."
+  ],
+  "telegramHelp": [
+    "Керування панеллю:\n/status — стан системи й завдань\n/projects — проєкти, запуск, зупинка, LAN\n/logs — stdout/stderr і системні події\n/backup — копія вибраних проєктів\n/archives — архіви поточного чату\n/restore — надішліть ZIP для вибіркового відновлення\n/notifications — правила та повтор доставки\n/schedule — автоматичні локальні копії\n/settings — налаштування й відновлення пароля\n/diagnostics — стан з'єднання\n/cancel — скасувати підтвердження й чергу\nНебезпечні дії потребують підтвердження.",
+    "Panel controls:\n/status — system and jobs\n/projects — projects, start/stop, LAN\n/logs — stdout/stderr and events\n/backup — selected projects\n/archives — current chat archives\n/restore — send ZIP for selective restore\n/notifications — rules and delivery retry\n/schedule — scheduled local backups\n/settings — settings and password recovery\n/diagnostics — connection status\n/cancel — cancel confirmations and queued jobs\nDestructive actions require confirmation.",
+    "Panel-Steuerung:\n/status — System und Aufgaben\n/projects — Projekte, Start/Stopp, LAN\n/logs — stdout/stderr und Ereignisse\n/backup — ausgewählte Projekte\n/archives — Archive dieses Chats\n/restore — ZIP für selektive Wiederherstellung senden\n/notifications — Regeln und Zustellung\n/schedule — geplante lokale Sicherungen\n/settings — Einstellungen und Passwortwiederherstellung\n/diagnostics — Verbindungsstatus\n/cancel — Bestätigungen und wartende Aufgaben abbrechen\nGefährliche Aktionen erfordern Bestätigung."
+  ],
+  "telegramChooseProjects": [
+    "Виберіть проєкти",
+    "Select projects",
+    "Projekte auswählen"
+  ],
+  "telegramArchiveLimit": [
+    "ZIP до 16 MiB. node_modules і .venv не включаються. Точний розмір стане відомий після стискання.",
+    "ZIP up to 16 MiB. node_modules and .venv are excluded. Exact size is known after compression.",
+    "ZIP bis 16 MiB. node_modules und .venv ausgeschlossen. Genaue Größe erst nach Komprimierung bekannt."
+  ],
+  "telegramRestoreSelectionHint": [
+    "Оберіть дані. Налаштування панелі за замовчуванням не відновлюються.",
+    "Choose data. Panel settings are excluded by default.",
+    "Daten auswählen. Panel-Einstellungen standardmäßig ausgeschlossen."
+  ],
+  "telegramRestoreSettingsWarning": [
+    "Буде замінено системні налаштування й секрети інтеграцій, зокрема токен і чат бота. Сесії панелі завершаться.",
+    "System settings and integration secrets, including bot token/chat, will be replaced. Panel sessions will end.",
+    "Systemeinstellungen und Integrationsgeheimnisse einschließlich Bot-Token/Chat werden ersetzt. Panel-Sitzungen enden."
+  ],
+  "telegramScheduleHint": [
+    "Копії зберігаються локально. Працює, поки запущена панель; запущені проєкти пропускаються.",
+    "Archives are stored locally. Runs while the panel is active; running projects are skipped.",
+    "Archive werden lokal gespeichert. Läuft mit aktivem Panel; laufende Projekte werden übersprungen."
+  ],
+  "telegramNoArchives": [
+    "Для поточного бота й чату архівів немає.",
+    "No archives for this bot and chat.",
+    "Keine Archive für diesen Bot und Chat."
+  ],
+  "telegramDiagnostics": [
+    "Діагностика Telegram",
+    "Telegram diagnostics",
+    "Telegram-Diagnose"
+  ],
+  "telegramLastSuccess": [
+    "Останній успішний запит",
+    "Last successful request",
+    "Letzte erfolgreiche Anfrage"
+  ],
+  "telegramLastUpdate": ["Останнє оновлення", "Last update", "Letztes Update"],
+  "telegramLastError": ["Остання помилка", "Last error", "Letzter Fehler"],
+  "telegramNextRetry": ["Наступна спроба", "Next retry", "Nächster Versuch"],
+  "telegramInterruptedUpdates": [
+    "Перервані команди без автоматичного повтору",
+    "Interrupted commands without automatic replay",
+    "Unterbrochene Befehle ohne automatische Wiederholung"
+  ],
+  "connectionstopped": ["Вимкнено", "Stopped", "Gestoppt"],
+  "connectionconnecting": ["Підключення", "Connecting", "Verbindungsaufbau"],
+  "connectionconnected": ["Підключено", "Connected", "Verbunden"],
+  "connectiondisconnected": ["Немає з'єднання", "Disconnected", "Getrennt"],
+  "selectAll": ["Усі", "All", "Alle"],
+  "selectNone": ["Жодного", "None", "Keine"],
+  "continue": ["Далі", "Continue", "Weiter"],
+  "code": ["Файли коду", "Code files", "Codedateien"],
+  "free": ["вільно", "free", "frei"],
+  "npmUnavailable": [
+    "Не знайдено npm CLI. Встановіть Node.js разом із npm або вкажіть повний шлях до npm.cmd.",
+    "npm CLI was not found. Install Node.js with npm or provide the full path to npm.cmd.",
+    "npm CLI nicht gefunden. Node.js mit npm installieren oder vollständigen Pfad zu npm.cmd angeben."
+  ],
+  "npmCommandHint": [
+    "Для npm: виконуваний файл npm, аргументи [\"start\"] або [\"run\",\"назва-скрипту\"]. Команда і аргументи вводяться окремо.",
+    "For npm: executable npm, arguments [\"start\"] or [\"run\",\"script-name\"]. Enter the executable and arguments separately.",
+    "Für npm: Programm npm, Argumente [\"start\"] oder [\"run\",\"skript-name\"]. Programm und Argumente getrennt eingeben."
+  ],
+  "projectLanHint": [
+    "Відкрити проєкт у локальній мережі. Доступ залежить від адреси прослуховування та брандмауера.",
+    "Open project on the LAN. Access depends on its bind address and firewall.",
+    "Projekt im LAN öffnen. Zugriff hängt von Bind-Adresse und Firewall ab."
+  ],
+  "manageProject": ["Керувати проєктом", "Manage project", "Projekt verwalten"],
+  "markAllRead": [
+    "Прочитати всі",
+    "Mark all as read",
+    "Alle als gelesen markieren"
+  ],
+  "telegramBackupPause": [
+    "Для копіювання ці проєкти буде тимчасово зупинено, а потім запущено знову (навіть у разі помилки). Активні з’єднання перервуться:",
+    "These projects will be stopped temporarily and restarted afterward, including on failure. Active connections will be interrupted:",
+    "Diese Projekte werden vorübergehend gestoppt und anschließend auch bei Fehlern neu gestartet. Aktive Verbindungen werden unterbrochen:"
+  ],
+  "telegramConfirmationExpired": [
+    "Це підтвердження вже використане або прострочене. Повторіть команду.",
+    "This confirmation was used or expired. Repeat the command.",
+    "Diese Bestätigung wurde verwendet oder ist abgelaufen. Befehl erneut senden."
+  ],
+  "backupResumeFailed": [
+    "Не вдалося відновити роботу всіх проєктів після резервування. Перевірте їхній стан у панелі.",
+    "Some projects could not be restarted after backup. Check their status in the panel.",
+    "Einige Projekte konnten nach der Sicherung nicht neu gestartet werden. Status im Panel prüfen."
+  ],
+  "telegramCallbackFailed": [
+    "Не вдалося підтвердити натискання кнопки Telegram.",
+    "Telegram button acknowledgement failed.",
+    "Telegram-Schaltfläche konnte nicht bestätigt werden."
+  ],
   "networkInterface": [
     "Мережевий інтерфейс",
     "Network interface",

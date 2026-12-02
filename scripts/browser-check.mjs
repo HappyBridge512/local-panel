@@ -244,6 +244,58 @@ try {
   await page.getByLabel(messages.readState[0]).selectOption("read");
   await page.locator(".notification-event").first().waitFor();
   assert.equal(await page.locator(".notification-event").count(), 1);
+  const allRead = page.waitForResponse((response) =>
+    response.url().endsWith("/api/notifications/read-all"),
+  );
+  await page
+    .getByRole("button", { name: messages.markAllRead[0], exact: true })
+    .click();
+  assert.equal((await allRead).status(), 200);
+  assert.equal(
+    store.db.prepare("SELECT COUNT(*) n FROM notifications WHERE read=0").get()
+      .n,
+    0,
+  );
+  await page.getByLabel(messages.readState[0]).selectOption("unread");
+  await page.getByText(messages.noEvents[0], { exact: true }).waitFor();
+
+  const projectResponse = await page.request.get(
+    base + "/api/projects/" + projectId,
+  );
+  const lanUrl = (await projectResponse.json()).lanUrls[0];
+  if (lanUrl) {
+    for (const route of ["/", "/projects", "/projects/" + projectId]) {
+      await page.goto(base + route);
+      const link = page.locator("a.project-lan-link").first();
+      await link.waitFor();
+      assert.equal(await link.getAttribute("href"), lanUrl);
+      assert.equal(await link.getAttribute("target"), "_blank");
+    }
+    await page.goto(base + "/projects");
+    await page.locator(".section-head .button-row button").nth(1).click();
+    assert.equal(
+      await page
+        .locator(".project-table a.project-lan-link")
+        .first()
+        .getAttribute("href"),
+      lanUrl,
+    );
+    await page.locator(".section-head .button-row button").nth(0).click();
+  }
+  for (const width of [1440, 393]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + "/projects/" + projectId);
+    await page.locator(".project-metrics").waitFor();
+    assert.ok(
+      await page
+        .locator(".project-events")
+        .evaluate((e) => e.clientHeight <= 300),
+    );
+    await page.screenshot({
+      path: join(tempBase, `project-controls-${width}.png`),
+      fullPage: true,
+    });
+  }
   for (const [width, height] of [
     [1366, 768],
     [1440, 900],

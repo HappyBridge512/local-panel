@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../api";
-import { DeleteProjectDialog, Field, Notice } from "../components";
+import { DeleteProjectDialog, Field, Notice, IconButton } from "../components";
+import { ProjectAddress } from "../ProjectAddress";
+import { Icon } from "../Icon";
 import { useLocale } from "../context";
 export function Projects() {
   const location = useLocation();
@@ -318,33 +320,35 @@ export function Projects() {
                     PID <code>{p.runtime.pid || "—"}</code>
                   </span>
                 </div>
+                <ProjectAddress project={p} />
               </div>
               <div className="button-row">
-                <button disabled={busy} onClick={() => void act(p.id, "start")}>
-                  {t("start")}
-                </button>
-                <button disabled={busy} onClick={() => void act(p.id, "stop")}>
-                  {t("stop")}
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => void act(p.id, "restart")}
-                >
-                  {t("restart")}
-                </button>
+                {["start", "stop", "restart"].map((action) => (
+                  <IconButton
+                    key={action}
+                    icon={action}
+                    label={t(action)}
+                    disabled={busy}
+                    onClick={() => void act(p.id, action)}
+                  />
+                ))}
               </div>
               <div className="project-danger">
-                <Link className="text-link" to={"/projects/" + p.id}>
-                  {t("openProject")} →
+                <Link
+                  className="icon-button"
+                  title={t("manageProject")}
+                  aria-label={t("manageProject") + " " + p.name}
+                  to={"/projects/" + p.id}
+                >
+                  <Icon name="settings" />
                 </Link>
-                <button
+                <IconButton
+                  icon="delete"
+                  label={t("deleteProject") + " " + p.name}
                   className="danger"
-                  aria-label={t("deleteProject") + " " + p.name}
                   disabled={busy}
                   onClick={() => setDeleting(p)}
-                >
-                  {t("deleteProject")}
-                </button>
+                />
               </div>
             </article>
           ))}
