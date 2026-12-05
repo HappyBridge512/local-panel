@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { codeRoot, version } from "./config.ts";
 import { AppError } from "./errors.ts";
 import { execFile } from "node:child_process";
@@ -10,6 +8,7 @@ import type { Store } from "./db.ts";
 import type { Paths } from "./config.ts";
 import { Monitor } from "./monitor.ts";
 import { allProjects } from "./projects/model.ts";
+import { hasUpdateOrigin, checkUpdates } from "./updates.ts";
 const exec = promisify(execFile);
 export async function commandVersion(command: string, args = ["--version"]) {
   try {
@@ -31,51 +30,9 @@ export async function systemRoutes(
   const monitor = new Monitor(store, paths);
   app.get("/api/system/about", async () => ({
     version,
-    updateConfigured: existsSync(join(codeRoot, ".git")),
+    updateConfigured: await hasUpdateOrigin(codeRoot),
   }));
-  app.post("/api/system/updates", async () => {
-    if (!existsSync(join(codeRoot, ".git")))
-      return { configured: false, current: version, latest: null, refs: [] };
-    try {
-      const { stdout } = await exec(
-        "git",
-        ["ls-remote", "--heads", "--tags", "origin"],
-        {
-          cwd: codeRoot,
-          timeout: 20000,
-          maxBuffer: 1024 * 1024,
-          windowsHide: true,
-          env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-        },
-      );
-      const refs = stdout
-        .trim()
-        .split("\n")
-        .map((line) => line.split(/\s+/)[1])
-        .filter((r): r is string => !!r && !r.endsWith("^{}"));
-      const stable = refs
-        .filter((r) => /^refs\/tags\/v?\d+\.\d+\.\d+$/.test(r))
-        .sort((a, b) => {
-          const aa = a
-              .replace(/^refs\/tags\/v?/, "")
-              .split(".")
-              .map(Number),
-            bb = b
-              .replace(/^refs\/tags\/v?/, "")
-              .split(".")
-              .map(Number);
-          return bb[0] - aa[0] || bb[1] - aa[1] || bb[2] - aa[2];
-        });
-      return {
-        configured: true,
-        current: version,
-        latest: stable[0]?.replace("refs/tags/", "") || null,
-        refs: refs.slice(0, 100),
-      };
-    } catch {
-      throw new AppError("updateCheckFailed");
-    }
-  });
+  app.post("/api/system/updates", async () => checkUpdates(codeRoot, version));
   app.get("/api/system", async () => {
     const sample = monitor.latest || (await monitor.sample()),
       address = app.server.address();

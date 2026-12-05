@@ -493,6 +493,7 @@ export function Settings() {
                   disabled={busy}
                   onClick={() =>
                     void act("system", async () => {
+                      setUpdates(null);
                       const result = await api("/system/updates", "POST");
                       setUpdates(result);
                       if (!result.configured) setMessage("noUpdateRepository");
@@ -502,10 +503,53 @@ export function Settings() {
                   {t("fetchUpdates")}
                 </button>
                 {updates?.configured && (
-                  <p className="mt-4">
-                    {t("latestVersion")}:{" "}
-                    <code>{updates.latest || t("unavailable")}</code>
-                  </p>
+                  <div className="mt-4" role="status">
+                    {updates.latest ? (
+                      <p>
+                        {t("latestVersion")}: <code>{updates.latest}</code>
+                      </p>
+                    ) : (
+                      <p>{t("noStableReleases")}</p>
+                    )}
+                    {updates.branch ? (
+                      <>
+                        <p>
+                          {t("updateBranch")}:{" "}
+                          <code>{updates.branch.name}</code>
+                        </p>
+                        <p>
+                          {t("installedCommit")}:{" "}
+                          <code title={updates.currentCommit}>
+                            {updates.currentCommit?.slice(0, 12)}
+                          </code>
+                        </p>
+                        <p>
+                          {t("remoteCommit")}:{" "}
+                          <code title={updates.branch.commit}>
+                            {updates.branch.commit.slice(0, 12)}
+                          </code>
+                        </p>
+                        <p>
+                          {t(
+                            updates.branch.matchesCurrent
+                              ? "updateCommitMatches"
+                              : "updateCommitDiffers",
+                          )}
+                        </p>
+                        <p>
+                          {t("updateBranchHint")}{" "}
+                          <code>{"origin/" + updates.branch.name}</code>
+                        </p>
+                      </>
+                    ) : (
+                      <p>{t("updateDefaultBranchMissing")}</p>
+                    )}
+                    {updates.dirty && (
+                      <p className="notice warning">
+                        {t("updateLocalChanges")}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

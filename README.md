@@ -30,6 +30,13 @@ bash install.sh
 
 No root, Docker, proot, systemd or Termux:Boot required. Do not install in shared Android storage. The browser setup creates the administrator; local password recovery is available afterward. A changed panel port takes effect on restart.
 
+Settings → System checks both stable Git tags (`vX.Y.Z`) and the remote default
+branch. A repository without release tags can still receive code updates: run
+`./keep-alive.sh update` and select the displayed remote branch, for example
+`origin/main`. Different commit hashes do not by themselves prove that the local
+checkout is behind; review the target before installing. The displayed app
+version comes from `package.json` and changes only when that version is updated.
+
 Optional dependencies such as ngrok are reported unavailable when absent. Windows is a development host, not evidence of Android compatibility. Real PTY, process lifecycle and long-running stability must be checked on the Redmi Note 8 before production use.
 
 ## Security checks

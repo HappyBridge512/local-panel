@@ -1,4 +1,45 @@
 {
+  "noStableReleases": [
+    "У репозиторії ще немає стабільних тегів версій (vX.Y.Z).",
+    "The repository has no stable version tags yet (vX.Y.Z).",
+    "Das Repository hat noch keine stabilen Versions-Tags (vX.Y.Z)."
+  ],
+  "updateBranch": ["Основна гілка", "Default branch", "Standard-Branch"],
+  "installedCommit": [
+    "Поточний коміт",
+    "Installed commit",
+    "Installierter Commit"
+  ],
+  "remoteCommit": [
+    "Останній коміт гілки",
+    "Latest branch commit",
+    "Neuester Branch-Commit"
+  ],
+  "updateCommitMatches": [
+    "Поточний коміт збігається з основною гілкою репозиторію.",
+    "The installed commit matches the repository default branch.",
+    "Der installierte Commit entspricht dem Standard-Branch."
+  ],
+  "updateCommitDiffers": [
+    "Коміти відрізняються. Перед встановленням перевірте зміни: це може бути оновлення або інша історія гілки.",
+    "The commits differ. Review changes before installing: this may be an update or a different branch history.",
+    "Die Commits unterscheiden sich. Änderungen vor Installation prüfen: Update oder abweichende Branch-Historie möglich."
+  ],
+  "updateBranchHint": [
+    "У команді update для встановлення з цієї гілки оберіть",
+    "In the update command, select this branch to install:",
+    "Im update-Befehl diesen Branch zur Installation auswählen:"
+  ],
+  "updateDefaultBranchMissing": [
+    "Основну гілку не визначено. Перегляньте доступні гілки й теги через команду update у Termux.",
+    "Default branch could not be determined. List available branches and tags with the update command in Termux.",
+    "Standard-Branch nicht ermittelt. Verfügbare Branches und Tags mit update in Termux anzeigen."
+  ],
+  "updateLocalChanges": [
+    "Є незбережені в Git зміни коду. Збережіть їх перед встановленням оновлення.",
+    "There are uncommitted code changes. Preserve them before installing an update.",
+    "Es gibt nicht eingecheckte Codeänderungen. Vor Aktualisierung sichern."
+  ],
   "environmentUseSettings": [
     "Файл містить змінні середовища. Використайте вкладку «Змінні середовища» з явним показом значень або захищений процес резервування.",
     "Use the Environment tab with explicit reveal, or the backup flow, for environment secrets.",
@@ -622,9 +663,9 @@
     "Update-Repository nicht konfiguriert. Panel aus seinem eigenen Git-Repository installieren."
   ],
   "updateHint": [
-    "Для перевірки та встановлення використовуйте ./keep-alive.sh update у Termux.",
-    "Use ./keep-alive.sh update in Termux to inspect and install updates.",
-    "Zum Prüfen und Installieren ./keep-alive.sh update in Termux verwenden."
+    "Кнопка нижче перевіряє Git-репозиторій. Для встановлення у Termux: ./keep-alive.sh update.",
+    "The button below checks the Git repository. To install in Termux: ./keep-alive.sh update.",
+    "Die Schaltfläche prüft das Git-Repository. Installation in Termux: ./keep-alive.sh update."
   ],
   "backups": ["Резервні копії", "Backups", "Sicherungen"],
   "backupHint": [
