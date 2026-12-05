@@ -65,8 +65,11 @@ export async function authRoutes(
 ) {
   const counted = new WeakSet<FastifyRequest>();
   const handling = new WeakSet<FastifyRequest>();
+  const hashing = new WeakSet<FastifyRequest>();
+  let activeHashes = 0;
   const release = (req: FastifyRequest) => {
     if (counted.delete(req)) maintenance.requests--;
+    if (hashing.delete(req)) activeHashes--;
   };
   app.addHook("onResponse", async (req) => release(req));
   app.addHook("onRequestAbort", async (req) => {
@@ -74,6 +77,18 @@ export async function authRoutes(
     if (!handling.has(req)) release(req);
   });
   app.addHook("preHandler", async (req) => {
+    const route = req.routeOptions.url;
+    if (
+      (req.method === "POST" &&
+        ["/api/setup", "/api/auth/login", "/api/auth/recover"].includes(
+          route || "",
+        )) ||
+      (req.method === "PUT" && route === "/api/auth/credentials")
+    ) {
+      if (activeHashes >= 2) throw new AppError("authBusy", 429);
+      activeHashes++;
+      hashing.add(req);
+    }
     if (counted.has(req)) handling.add(req);
   });
   app.addHook("onSend", async (req, reply, payload) => {

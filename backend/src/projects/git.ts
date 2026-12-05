@@ -85,6 +85,11 @@ export async function gitRoutes(
         throw new AppError("commandFailed");
       }
       store.event(id, "gitUpdated");
+      store.db
+        .prepare(
+          "DELETE FROM releases WHERE project_id=? AND id NOT IN (SELECT id FROM releases WHERE project_id=? ORDER BY id DESC LIMIT 100)",
+        )
+        .run(id, id);
       return { commit: target };
     } finally {
       locks.delete(id);

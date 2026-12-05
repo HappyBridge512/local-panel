@@ -1,4 +1,35 @@
 {
+  "environmentUseSettings": [
+    "Файл містить змінні середовища. Використайте вкладку «Змінні середовища» з явним показом значень або захищений процес резервування.",
+    "Use the Environment tab with explicit reveal, or the backup flow, for environment secrets.",
+    "Für Umgebungsgeheimnisse den Umgebungs-Tab mit ausdrücklicher Anzeige oder die Sicherung verwenden."
+  ],
+  "unsupportedEncoding": [
+    "Редактор підтримує UTF-8. Цей файл має інше кодування; завантажте його без змін і конвертуйте локально.",
+    "The editor supports UTF-8. Download this file unchanged and convert its encoding locally.",
+    "Der Editor unterstützt UTF-8. Datei unverändert herunterladen und lokal konvertieren."
+  ],
+  "authBusy": [
+    "Забагато одночасних запитів входу. Спробуйте за кілька секунд.",
+    "Too many concurrent authentication requests. Try again shortly.",
+    "Zu viele gleichzeitige Anmeldeanfragen. Kurz warten und erneut versuchen."
+  ],
+  "requestTimedOut": [
+    "Час очікування минув. Операція на сервері могла продовжитися — перевірте її стан перед повтором.",
+    "Request timed out. The server operation may continue; check its status before retrying.",
+    "Zeitüberschreitung. Die Serveroperation kann weiterlaufen; vor Wiederholung Status prüfen."
+  ],
+  "invalidServerResponse": [
+    "Сервер повернув неочікувану відповідь. Перевірте з'єднання та стан панелі.",
+    "Unexpected server response. Check the connection and panel status.",
+    "Unerwartete Serverantwort. Verbindung und Panel-Status prüfen."
+  ],
+  "tunnelDeleted": ["Тунель видалено", "Tunnel deleted", "Tunnel gelöscht"],
+  "deleteTunnelConfirm": [
+    "Зупинити публічний доступ і видалити цей тунель?",
+    "Stop public access and delete this tunnel?",
+    "Öffentlichen Zugriff beenden und diesen Tunnel löschen?"
+  ],
   "logs": ["Журнали", "Logs", "Protokolle"],
   "telegramUnauthorized": [
     "Telegram: токен недійсний. Перевірте налаштування бота.",

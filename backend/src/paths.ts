@@ -1,6 +1,10 @@
 import { lstat, mkdir, realpath } from "node:fs/promises";
 import { resolve, relative, isAbsolute, sep, dirname } from "node:path";
 import { AppError } from "./errors.ts";
+export const isEnvironmentSecret = (name: string) =>
+  /(^|\/)\.env(?:$|\.(?!example$|sample$)[^/]+)/i.test(
+    name.replaceAll("\\", "/"),
+  );
 export function childPath(root: string, name: string) {
   if (
     name.includes("\0") ||

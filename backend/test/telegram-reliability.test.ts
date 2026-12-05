@@ -16,6 +16,80 @@ const config = {
   enabled: false,
   retention: 1,
 };
+
+test("repeated notifications are grouped without dropping their delivery records", async (t) => {
+  const f = await fixture(t);
+  f.telegram.config = { ...config, enabled: true };
+  f.store.set("notificationRules", {
+    lowMemory: { panel: true, telegram: true },
+  });
+  for (let i = 0; i < 3; i++) f.store.event("qa", "lowMemory", "WARNING");
+  await f.notifications.tick();
+  const sent = f.calls.filter((c) => c.method === "sendMessage");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body.text, /×3/);
+  assert.equal(
+    f.store.db
+      .prepare("SELECT COUNT(*) n FROM telegram_outbox WHERE state='delivered'")
+      .get()!.n,
+    3,
+  );
+});
+
+test("polling persists claims and does not replay duplicate or interrupted updates", async (t) => {
+  const f = await fixture(t);
+  await writeFile(
+    join(f.paths.config, "telegram.json"),
+    JSON.stringify({ ...config, enabled: true }),
+  );
+  f.store.db
+    .prepare("INSERT INTO telegram_updates VALUES('123456',78,'interrupted',?)")
+    .run(Date.now());
+  let polls = 0,
+    waiting = false,
+    help = 0;
+  f.telegram.fetcher = (async (url: any, options: any) => {
+    const method = String(url).split("/").at(-1);
+    if (method === "getUpdates") {
+      polls++;
+      if (polls <= 2)
+        return Response.json({
+          ok: true,
+          result: [77, 78].map((update_id) => ({
+            update_id,
+            message: { from: { id: 7 }, chat: { id: 11 }, text: "/help" },
+          })),
+        });
+      waiting = true;
+      return new Promise((_resolve, reject) =>
+        options.signal.addEventListener(
+          "abort",
+          () => reject(new Error("aborted")),
+          { once: true },
+        ),
+      );
+    }
+    if (
+      method === "sendMessage" &&
+      JSON.parse(options.body).text.includes("/archives")
+    )
+      help++;
+    return Response.json({ ok: true, result: { username: "qa" } });
+  }) as typeof fetch;
+  await f.telegram.start();
+  for (let i = 0; i < 100 && !waiting; i++)
+    await new Promise((r) => setTimeout(r, 10));
+  assert.equal(waiting, true);
+  assert.equal(help, 1);
+  assert.equal(f.store.get("telegramOffset", 0), 79);
+  assert.equal(
+    f.store.db
+      .prepare("SELECT state FROM telegram_updates WHERE update_id=78")
+      .get()!.state,
+    "interrupted",
+  );
+  await f.telegram.stop();
+});
 async function fixture(t: any) {
   const root = await mkdtemp(join(tmpdir(), "telegram-fixed-"));
   const ctx = await createApp(root),

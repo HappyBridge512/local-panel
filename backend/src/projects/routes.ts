@@ -202,6 +202,31 @@ export async function projectRoutes(
               ? template.dependencies
               : body.dependencies,
         });
+        if (
+          !body.command &&
+          body.source !== "template" &&
+          config.type === "node"
+        ) {
+          try {
+            const packageFile = await safePath(target, "package.json");
+            if ((await stat(packageFile)).size <= 1024 * 1024) {
+              const pkg = JSON.parse(await readFile(packageFile, "utf8"));
+              if (
+                typeof pkg.scripts?.start === "string" &&
+                pkg.scripts.start.trim()
+              )
+                config.command = { executable: "npm", args: ["start"] };
+              else if (
+                typeof pkg.main === "string" &&
+                pkg.main &&
+                (await stat(await safePath(target, pkg.main))).isFile()
+              )
+                config.command = { executable: "node", args: [pkg.main] };
+            }
+          } catch {
+            /* Missing/invalid metadata keeps the explicit template fallback. */
+          }
+        }
         if (config.type === "python")
           await runCommand(
             { executable: "python", args: ["-m", "venv", ".venv"] },
@@ -268,21 +293,24 @@ export async function projectRoutes(
         .parse(req.params),
       p = project(store, id);
     if (action === "dependencies") {
-      if (!p.dependencies) throw new AppError("noDependenciesCommand");
-      const cwd = await safePath(paths.projects, p.name);
-      const output = await runCommand(
-        resolveCommand(p.dependencies, p, cwd),
-        cwd,
-        300000,
-        (data) =>
-          appendLog(
-            join(paths.logs, id + ".dependencies.log"),
-            data,
-            p.logLimitMb * 1024 * 1024,
-          ),
-      );
-      store.event(id, "dependenciesInstalled");
-      return { output };
+      return manager.exclusive(id, async () => {
+        const p = project(store, id);
+        if (!p.dependencies) throw new AppError("noDependenciesCommand");
+        const cwd = await safePath(paths.projects, p.name);
+        const output = await runCommand(
+          resolveCommand(p.dependencies, p, cwd),
+          cwd,
+          300000,
+          (data) =>
+            appendLog(
+              join(paths.logs, id + ".dependencies.log"),
+              data,
+              p.logLimitMb * 1024 * 1024,
+            ),
+        );
+        store.event(id, "dependenciesInstalled");
+        return { output };
+      });
     }
     if (action !== "stop" && p.port) {
       const status = await manager.status(id);

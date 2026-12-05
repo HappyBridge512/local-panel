@@ -56,9 +56,19 @@ export function singleStatement(sql: string) {
     if (c === ";") ended = true;
   }
 }
+let activeWorkers = 0;
 async function execute(path: string, sql: string) {
   singleStatement(sql);
+  if (activeWorkers >= 4) throw new AppError("operationBusy", 429);
+  activeWorkers++;
   return new Promise<any>((resolve, reject) => {
+    let released = false;
+    const release = () => {
+      if (!released) {
+        released = true;
+        activeWorkers--;
+      }
+    };
     const worker = fork(
       new URL(
         import.meta.url.endsWith(".ts") ? "./worker.ts" : "./worker.js",
@@ -75,16 +85,17 @@ async function execute(path: string, sql: string) {
       reject(new AppError("sqlTimeout"));
     }, 3000);
     worker.once("message", (result: any) => {
-      clearTimeout(timer);
       result.error ? reject(new AppError(result.error)) : resolve(result);
     });
     worker.once("error", () => {
       clearTimeout(timer);
+      release();
       reject(new AppError("sqlFailed"));
     });
     worker.once("exit", (code) => {
       clearTimeout(timer);
-      if (code !== 0) reject(new AppError("sqlFailed"));
+      release();
+      reject(new AppError("sqlFailed")); // Ignored if a response already settled the promise.
     });
     worker.send({ path, sql });
   });

@@ -250,7 +250,8 @@ test("standalone SQLite restore and failed Telegram transfer preserve data and r
       status: 400,
     })) as typeof fetch;
   await assert.rejects(
-    () => f.telegram.hooks!.send(f.telegram.config!, async () => ({})),
+    async () =>
+      (await f.telegram.hooks!.prepareSend(f.telegram.config!)).send(),
     /telegramRequestFailed/,
   );
   assert.deepEqual(

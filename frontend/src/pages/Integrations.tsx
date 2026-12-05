@@ -418,9 +418,15 @@ export default function Integrations({
                         disabled={busy}
                         onClick={() => {
                           const confirmPanel =
-                            n.port === 9000 && action !== "stop"
+                            n.requiresPanelConfirmation && action !== "stop"
                               ? window.confirm(t("publishPanelConfirm"))
                               : false;
+                          if (
+                            n.requiresPanelConfirmation &&
+                            action !== "stop" &&
+                            !confirmPanel
+                          )
+                            return;
                           void act(async () => {
                             await api(
                               "/ngrok/tunnels/" + n.id + "/" + action,
@@ -433,6 +439,20 @@ export default function Integrations({
                         {t(action)}
                       </button>
                     ))}
+                    <button
+                      className="danger"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!window.confirm(t("deleteTunnelConfirm"))) return;
+                        void act(async () => {
+                          await api("/ngrok/tunnels/" + n.id, "DELETE", {
+                            confirm: true,
+                          });
+                        });
+                      }}
+                    >
+                      {t("delete")}
+                    </button>
                   </div>
                 </div>
               ))}

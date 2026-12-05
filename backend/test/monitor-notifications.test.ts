@@ -33,7 +33,11 @@ test("monitor records actual samples and notifications respect independent chann
   ctx.store.event("test", "projectCrashed", "ERROR");
   ctx.store.event("test", "backupTransferred");
   await ctx.notifications.tick();
-  const rows = ctx.store.db.prepare("SELECT message FROM notifications").all();
+  // Real system sampling can legitimately emit highCpu/lowMemory under load.
+  // Check routing of this test's events without rejecting unrelated telemetry.
+  const rows = ctx.store.db
+    .prepare("SELECT message FROM notifications WHERE source='test'")
+    .all();
   assert.deepEqual(
     rows.map((r) => r.message),
     ["backupTransferred"],

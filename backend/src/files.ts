@@ -13,19 +13,20 @@ import {
   realpath,
   stat,
   mkdtemp,
+  chmod,
 } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { Paths } from "./config.ts";
-import { safePath } from "./paths.ts";
+import { safePath, isEnvironmentSecret } from "./paths.ts";
 import { project } from "./projects/model.ts";
 import { AppError } from "./errors.ts";
 import { createZip, extractZip } from "./archive.ts";
 import { cleanupLater } from "./cleanup.ts";
 const location = z.object({
-  root: z.string().max(100),
+  root: z.string().regex(/^project:[a-f0-9-]{36}$/),
   path: z.string().max(2048).default(""),
 });
 const inside = (root: string, target: string) => {
@@ -57,6 +58,8 @@ export async function fileTarget(
   paths: Paths,
   missing = false,
 ) {
+  if (isEnvironmentSecret(path))
+    throw new AppError("environmentUseSettings", 403);
   const target = await safePath(root, path, missing);
   for (const name of ["database", "config", "temp"])
     if (inside(join(paths.root, name), target))
@@ -111,7 +114,7 @@ export async function fileRoutes(
     const stage = await mkdtemp(join(paths.temp, "zip-")),
       output = join(stage, "files.zip");
     try {
-      await createZip(target, output);
+      await createZip(target, output, { excludeEnvironment: true });
       const stream = createReadStream(output);
       stream.on("close", () => {
         cleanupLater(() => rm(stage, { recursive: true, force: true }), store);
@@ -150,17 +153,6 @@ export async function fileRoutes(
       await rm(stage, { recursive: true, force: true });
     }
   });
-  app.get("/api/files/roots", async () => {
-    const roots = [
-      { id: "home", label: "home", available: true },
-      { id: "shared", label: "shared", available: false },
-    ];
-    try {
-      await fileRoot("shared", store, paths);
-      roots[1].available = true;
-    } catch {}
-    return roots;
-  });
   app.get("/api/files", async (req) => {
     const query = location.parse(req.query),
       root = await fileRoot(query.root, store, paths),
@@ -180,6 +172,7 @@ export async function fileRoutes(
             name: e.name,
             directory: e.isDirectory(),
             symlink: e.isSymbolicLink(),
+            protected: isEnvironmentSecret(e.name),
             size: s.size,
             modified: s.mtimeMs,
           };
@@ -226,7 +219,7 @@ export async function fileRoutes(
           limited = true;
           break;
         }
-        if (entry.isSymbolicLink()) continue;
+        if (entry.isSymbolicLink() || isEnvironmentSecret(entry.name)) continue;
         const absolute = join(directory, entry.name),
           path = relative(root, absolute).split(sep).join("/");
         if (entry.name.toLocaleLowerCase().includes(term)) {
@@ -264,7 +257,15 @@ export async function fileRoutes(
     if (s.size > 1024 * 1024) throw new AppError("fileTooLarge");
     const data = await readFile(target);
     if (data.includes(0)) throw new AppError("binaryFile");
-    return { text: data.toString("utf8") };
+    try {
+      return {
+        text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+          data,
+        ),
+      };
+    } catch {
+      throw new AppError("unsupportedEncoding");
+    }
   });
   app.put(
     "/api/files/content",
@@ -279,6 +280,9 @@ export async function fileRoutes(
           base64: z
             .string()
             .max(11 * 1024 * 1024)
+            .regex(
+              /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/,
+            )
             .optional(),
           overwrite: z.boolean().default(false),
         })
@@ -293,12 +297,21 @@ export async function fileRoutes(
           ? Buffer.from(body.text!)
           : Buffer.from(body.base64, "base64");
       if (data.length > 8 * 1024 * 1024) throw new AppError("fileTooLarge");
+      if (body.text !== undefined && data.length > 1024 * 1024)
+        throw new AppError("fileTooLarge");
       if (!body.overwrite)
         await writeFile(target, data, { flag: "wx", mode: 0o600 });
       else {
+        let mode = 0o600;
+        try {
+          mode = (await stat(target)).mode & 0o777;
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+        }
         const temporary = join(dirname(target), ".panel-write-" + randomUUID());
         try {
-          await writeFile(temporary, data, { flag: "wx", mode: 0o600 });
+          await writeFile(temporary, data, { flag: "wx", mode });
+          if (process.platform !== "win32") await chmod(temporary, mode);
           await rename(temporary, target);
         } finally {
           await rm(temporary, { force: true });

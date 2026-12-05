@@ -23,6 +23,7 @@ import { TelegramService, telegramRoutes } from "./integrations/telegram.ts";
 import { BackupService } from "./backups/service.ts";
 import { backupRoutes } from "./backups/routes.ts";
 import { Notifications, notificationRoutes } from "./notifications.ts";
+import { appendLog } from "./projects/logs.ts";
 
 export async function createApp(root?: string) {
   const paths = makePaths(root),
@@ -68,6 +69,32 @@ export async function createApp(root?: string) {
         : 500;
     if (status < 500) return reply.code(status).send({ error: "invalidInput" });
     store.event("system", "internalError", "ERROR");
+    try {
+      // Record frames/errno for diagnosis, never request bodies, raw URLs,
+      // error messages or the first stack line which may contain secrets.
+      appendLog(
+        join(paths.logs, "errors.jsonl"),
+        JSON.stringify({
+          time: Date.now(),
+          requestId: _req.id,
+          method: _req.method,
+          route: _req.routeOptions.url,
+          name: error instanceof Error ? error.name : "Error",
+          code:
+            typeof errno === "string" && /^[A-Z0-9_]+$/.test(errno)
+              ? errno
+              : undefined,
+          frames: String(error instanceof Error ? error.stack || "" : "")
+            .split("\n")
+            .filter((line) => /^\s+at /.test(line))
+            .slice(0, 8)
+            .map((line) => line.replace(/https?:\/\/\S+/g, "[URL]")),
+        }) + "\n",
+        store.get("panelLogLimitMb", 2) * 1024 * 1024,
+      );
+    } catch {
+      /* Logging failure must not take down error handling. */
+    }
     return reply.code(500).send({ error: "internalError" });
   });
   await app.register(cookie);
@@ -82,7 +109,7 @@ export async function createApp(root?: string) {
   await fileRoutes(app, store, paths);
   const closeTerminals = await terminalRoutes(app, store, paths);
   await databaseRoutes(app, store, paths, manager);
-  const closeNgrok = await ngrokRoutes(app, store, paths);
+  const closeNgrok = await ngrokRoutes(app, store, paths, manager);
   const telegram = new TelegramService(store, paths, manager, monitor);
   await telegramRoutes(app, telegram);
   const backups = new BackupService(store, paths, manager);

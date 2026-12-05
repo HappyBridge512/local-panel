@@ -136,7 +136,11 @@ async function start() {
   const exited = (code: number | null) => {
     if (finished) return;
     finished = true;
-    signal("SIGKILL");
+    try {
+      signal("SIGKILL");
+    } catch {
+      /* Child already exited; do not crash the supervisor on cleanup. */
+    }
     child = null;
     if (intentional) {
       update("stopped", "projectStopped");
@@ -184,13 +188,34 @@ async function stop() {
       return;
     }
     const proc = child;
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => signal("SIGKILL"), 5000);
-      proc.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-      signal("SIGTERM");
+    await new Promise<void>((resolve, reject) => {
+      let completed = false;
+      const finish = (error?: Error) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(force);
+        clearTimeout(deadline);
+        proc.off("exit", exited);
+        error ? reject(error) : resolve();
+      };
+      const exited = () => finish();
+      const force = setTimeout(() => {
+        try {
+          signal("SIGKILL");
+        } catch {
+          finish(new Error("projectProcessStopFailed"));
+        }
+      }, 4000);
+      const deadline = setTimeout(
+        () => finish(new Error("projectProcessStopFailed")),
+        7000,
+      );
+      proc.once("exit", exited);
+      try {
+        signal("SIGTERM");
+      } catch {
+        finish(new Error("projectProcessStopFailed"));
+      }
     });
   })();
   try {
@@ -273,7 +298,8 @@ const server = createServer((req, res) => {
       }
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify(await state()));
-      if (req.url === "/shutdown") setTimeout(() => void shutdown(), 50);
+      if (req.url === "/shutdown")
+        setTimeout(() => void shutdown().catch(() => {}), 50);
     } catch {
       res
         .writeHead(400, { "Content-Type": "application/json" })
@@ -300,4 +326,4 @@ async function shutdown() {
   process.exit(0);
 }
 for (const s of ["SIGINT", "SIGTERM"] as const)
-  process.once(s, () => void shutdown());
+  process.once(s, () => void shutdown().catch(() => {}));

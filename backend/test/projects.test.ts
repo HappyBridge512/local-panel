@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import {
   mkdtemp,
   rm,
@@ -157,6 +158,13 @@ test("autostart resumes management without duplicating a running process", async
 test("deleting a stopped project removes its directory, runtime, logs and related records", async (t) => {
   const f = await fixture(t),
     { id, dir } = await f.add("delete-stopped", "setInterval(()=>{},1000)");
+  const agent = createServer((_req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ endpoints: [] }));
+  });
+  await new Promise<void>((resolve) => agent.listen(0, "127.0.0.1", resolve));
+  f.ctx.store.set("ngrokApiPort", (agent.address() as any).port);
+  t.after(() => new Promise<void>((resolve) => agent.close(() => resolve())));
   for (const suffix of ["stdout", "stderr", "dependencies"])
     await writeFile(join(f.ctx.paths.logs, id + "." + suffix + ".log"), "log");
   f.ctx.store.event(id, "projectConfigured");

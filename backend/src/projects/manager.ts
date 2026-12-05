@@ -29,6 +29,7 @@ export class ProcessManager {
   store: Store;
   pending = new Map<string, Promise<unknown>>();
   deleting = new Set<string>();
+  beforeRemove?: (id: string) => Promise<void>;
   constructor(paths: Paths, store: Store) {
     this.paths = paths;
     this.store = store;
@@ -63,8 +64,10 @@ export class ProcessManager {
           await rename(stage, target);
         } else {
           for (const file of [
-            ...["stdout", "stderr", "dependencies"].map((suffix) =>
-              join(this.paths.logs, id + "." + suffix + ".log"),
+            ...["stdout", "stderr", "dependencies"].flatMap((suffix) =>
+              ["", ".1"].map((rotation) =>
+                join(this.paths.logs, id + "." + suffix + ".log" + rotation),
+              ),
             ),
             this.runtimePath(id),
             this.runtimePath(id) + ".tmp",
@@ -144,10 +147,18 @@ export class ProcessManager {
     };
   }
   async action(id: string, action: "start" | "stop" | "restart") {
+    return this.exclusive(id, () => this.perform(id, action));
+  }
+  async exclusive<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (maintenance.active) throw new AppError("operationBusy", 503);
     if (this.deleting.has(id)) throw new AppError("operationBusy", 409);
     const previous = this.pending.get(id) || Promise.resolve();
-    const work = previous.catch(() => {}).then(() => this.perform(id, action));
+    const work = previous
+      .catch(() => {})
+      .then(() => {
+        project(this.store, id);
+        return operation();
+      });
     this.pending.set(id, work);
     try {
       return await work;
@@ -227,6 +238,7 @@ export class ProcessManager {
   }
   private async performRemove(id: string) {
     const p = project(this.store, id);
+    await this.beforeRemove?.(id);
     const runtimePath = this.runtimePath(id);
     let runtime = await this.runtime(id);
     if (runtime) {
@@ -325,8 +337,10 @@ export class ProcessManager {
     }
     let cleanupPending = false;
     for (const file of [
-      ...["stdout", "stderr", "dependencies"].map((suffix) =>
-        join(this.paths.logs, `${id}.${suffix}.log`),
+      ...["stdout", "stderr", "dependencies"].flatMap((suffix) =>
+        ["", ".1"].map((rotation) =>
+          join(this.paths.logs, `${id}.${suffix}.log` + rotation),
+        ),
       ),
       runtimePath,
       runtimePath + ".tmp",

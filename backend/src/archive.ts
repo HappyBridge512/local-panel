@@ -5,12 +5,16 @@ import { dirname } from "node:path";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { crc32 } from "node:zlib";
-import { safePath } from "./paths.ts";
+import { safePath, isEnvironmentSecret } from "./paths.ts";
 import { AppError } from "./errors.ts";
 import yazl from "yazl";
 import { readdir, lstat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
-export async function createZip(source: string, destination: string) {
+export async function createZip(
+  source: string,
+  destination: string,
+  options: { excludeEnvironment?: boolean } = {},
+) {
   const zip = new yazl.ZipFile();
   let count = 0,
     total = 0;
@@ -21,6 +25,11 @@ export async function createZip(source: string, destination: string) {
   // Handle stream failures immediately, including while walking the source.
   void output.catch(() => {});
   async function add(path: string, prefix: string) {
+    if (
+      options.excludeEnvironment &&
+      isEnvironmentSecret(prefix || basename(path))
+    )
+      return;
     const s = await lstat(path);
     if (s.isSymbolicLink()) throw new AppError("invalidPath");
     if (

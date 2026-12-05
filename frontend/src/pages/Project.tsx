@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useRef } from "react";
 import {
   useParams,
   Link,
@@ -24,6 +24,8 @@ export function Project() {
   const [search, setSearch] = useSearchParams();
   const navigate = useNavigate();
   const { id } = useParams();
+  const currentId = useRef(id);
+  currentId.current = id;
   const { t, language } = useLocale();
   const [project, setProject] = useState<any>(null),
     [events, setEvents] = useState<any[]>([]);
@@ -35,8 +37,13 @@ export function Project() {
     [logs, setLogs] = useState(""),
     [stream, setStream] = useState("stdout");
   const load = async () => {
-    setProject(await api("/projects/" + id));
-    setEvents(await api("/projects/" + id + "/events"));
+    const [p, e] = await Promise.all([
+      api("/projects/" + id),
+      api("/projects/" + id + "/events"),
+    ]);
+    if (currentId.current !== id) return;
+    setProject(p);
+    setEvents(e);
   };
   useEffect(() => {
     const next = search.get("tab");
@@ -54,9 +61,13 @@ export function Project() {
       ].includes(next)
     )
       setTab(next);
+    else setTab("overview");
   }, [search]);
   useEffect(() => {
-    load().catch((e) => setError(e.message));
+    const refresh = () => void load().catch((e) => setError(e.message));
+    refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
   }, [id]);
   useEffect(() => {
     if (tab !== "console") return;

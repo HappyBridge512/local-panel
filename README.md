@@ -18,7 +18,7 @@ For UI development, run `npm run dev` and `npm run dev:ui` in separate terminals
 
 ## Termux installation
 
-Install current Termux from its supported distribution, then clone this repository into Termux HOME. This working copy has no configured origin URL. For a private repository use an SSH key or Git's credential mechanism; do not embed tokens in clone URLs.
+Install current Termux from its supported distribution, then clone this repository into Termux HOME. For a private repository use an SSH key or Git's credential mechanism; do not embed tokens in clone URLs.
 
 ```sh
 bash install.sh
@@ -41,3 +41,36 @@ The dashboard displays the phone's Wi-Fi address as `http://PHONE_WIFI_IP:9000`;
 The installer checks Node.js 24.13+, SQLite, build tools and the Termux environment. Run `node scripts/device-check.mjs` on the phone to verify the actual Android ARM64 PTY.
 
 The Windows development browser scenario is `node scripts/browser-check.mjs`; it uses installed Microsoft Edge and checks project creation, file editing, environment, SQLite CRUD, selective restore, mobile layout and all three locales.
+
+## Android restart and optional boot startup
+
+Panel restart preserves project supervisors. After Android kills Termux or after a
+device reboot, start the panel again; only projects with **Autostart** enabled
+are launched automatically. A wake lock does not prevent Android/OEM process
+termination. Unattended background operation requires real-device testing.
+
+For optional boot startup install Termux:Boot from the same signing source as
+Termux and open the add-on once. Following the
+[official instructions](https://github.com/termux/termux-boot), create
+`~/.termux/boot/start-panel` with the following content, adjusting the project
+directory to your installation:
+
+```sh
+#!/data/data/com.termux/files/usr/bin/sh
+PANEL_DIR="$HOME/local-panel"
+cd "$PANEL_DIR" || exit 1
+umask 077
+termux-wake-lock
+exec ./keep-alive.sh start
+```
+
+Make that script executable with `chmod 700 ~/.termux/boot/start-panel`.
+This is opt-in; the installer does not create boot jobs or modify Android power
+settings. Battery metrics additionally require Termux:API and its command package;
+unavailable sensors are shown as unavailable. See the
+[Termux background-process warning](https://github.com/termux/termux-app#readme).
+
+File Manager is project-scoped. Environment secrets are managed through the
+Environment tab with explicit reveal and through the warned backup workflow.
+General folder ZIP downloads exclude secret `.env` files. Unsupported text
+encodings and files over the editor limit can still be downloaded unchanged.

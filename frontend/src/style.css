@@ -1423,11 +1423,18 @@ dd {
 }
 .settings-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 14px;
   width: 100%;
 }
 .settings-section {
+  min-width: 0;
   scroll-margin-top: 18px;
+}
+.settings-nav {
+  min-width: 0;
+  max-width: 100%;
 }
 .settings-section > .notice,
 .settings-integration > .notice {

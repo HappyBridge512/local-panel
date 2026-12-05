@@ -165,12 +165,29 @@ export class Notifications {
         "SELECT * FROM telegram_outbox WHERE bot_id=? AND chat_id=? AND state='pending' AND next_attempt<=? ORDER BY id LIMIT 5",
       )
       .all(owner.botId, owner.chatId, Date.now());
+    const groups: (typeof rows)[] = [];
     for (const row of rows) {
+      const last = groups.at(-1);
+      if (
+        last &&
+        last[0].source === row.source &&
+        last[0].message === row.message &&
+        last[0].level === row.level &&
+        Number(row.time) - Number(last[0].time) < 60000
+      )
+        last.push(row);
+      else groups.push([row]);
+    }
+    for (const group of groups) {
+      const row = group[0];
+      const ids = group.map((item) => item.id);
+      const marks = ids.map(() => "?").join(",");
+      const attempts = Math.max(...group.map((item) => Number(item.attempts)));
       this.store.db
         .prepare(
-          "UPDATE telegram_outbox SET state='sending',attempts=attempts+1 WHERE id=?",
+          `UPDATE telegram_outbox SET state='sending',attempts=attempts+1 WHERE id IN (${marks})`,
         )
-        .run(row.id);
+        .run(...ids);
       try {
         const name =
           this.store.db
@@ -178,33 +195,33 @@ export class Notifications {
             .get(row.source)?.name || row.source;
         await this.telegram.rpcFor(config, "sendMessage", {
           chat_id: config.chatId,
-          text: `${row.level} · ${name}\n${translate(this.store.get("language", "uk"), String(row.message))}\n${new Date(Number(row.time)).toISOString()}`,
+          text: `${row.level} · ${name}\n${translate(this.store.get("language", "uk"), String(row.message))}${group.length > 1 ? " ×" + group.length : ""}\n${new Date(Number(row.time)).toISOString()}`,
         });
         this.store.db
           .prepare(
-            "UPDATE telegram_outbox SET state='delivered',last_error=NULL WHERE id=?",
+            `UPDATE telegram_outbox SET state='delivered',last_error=NULL WHERE id IN (${marks})`,
           )
-          .run(row.id);
+          .run(...ids);
       } catch (error) {
         const typed = error instanceof TelegramRequestError ? error : null;
         const state = typed?.uncertain
           ? "uncertain"
-          : typed?.retryable && Number(row.attempts) < 5
+          : typed?.retryable && attempts < 5
             ? "pending"
             : "failed";
         const delay = Math.max(
           typed?.retryAfter || 0,
-          Math.min(3600, 15 * 2 ** Number(row.attempts)),
+          Math.min(3600, 15 * 2 ** attempts),
         );
         this.store.db
           .prepare(
-            "UPDATE telegram_outbox SET state=?,next_attempt=?,last_error=? WHERE id=?",
+            `UPDATE telegram_outbox SET state=?,next_attempt=?,last_error=? WHERE id IN (${marks})`,
           )
           .run(
             state,
             Date.now() + delay * 1000,
             typed?.code || "telegramRequestFailed",
-            row.id,
+            ...ids,
           );
         this.store.event("notifications", "notificationFailed", "WARNING");
         // Respect server throttling across the whole destination, not per row.

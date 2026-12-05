@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { resolve, relative, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { resolveCommand } from "../backend/src/projects/commands.ts";
 const root = realpathSync(process.cwd());
 function run(command, args, capture = false) {
   const result = spawnSync(command, args, {
@@ -18,7 +19,12 @@ function git(args, capture = true) {
   return run("git", args, capture);
 }
 function npm(args) {
-  return run("npm", args);
+  const command = resolveCommand(
+    { executable: "npm", args },
+    { type: "custom" },
+    root,
+  );
+  return run(command.executable, command.args);
 }
 function verifyRoot() {
   const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
@@ -66,7 +72,7 @@ export async function updatePanel({ stop, start, runtime }) {
     if (
       files.some(
         (file) =>
-          /^(projects|database|config|logs|temp)\//i.test(file) &&
+          /^(projects|database|config|logs|temp|backups)\//i.test(file) &&
           !file.endsWith("/.gitkeep"),
       ) ||
       files.some((file) => /(^|\/)\.env$/i.test(file))
@@ -169,7 +175,9 @@ export async function uninstallPanel({ stop, runtime }) {
   ];
   const targets = [
     ...code,
-    ...(purge ? ["projects", "database", "config", "logs", "temp"] : []),
+    ...(purge
+      ? ["projects", "database", "config", "logs", "temp", "backups"]
+      : []),
   ].map((name) => resolve(root, name));
   // Resolve and validate the entire whitelist before any recursive removal.
   for (const target of targets) {

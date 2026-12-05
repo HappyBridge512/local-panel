@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { Paths } from "./config.ts";
 import { Monitor } from "./monitor.ts";
+import { allProjects } from "./projects/model.ts";
 const exec = promisify(execFile);
 export async function commandVersion(command: string, args = ["--version"]) {
   try {
@@ -173,6 +174,11 @@ export async function systemRoutes(
           .default(store.get("panelLogLimitMb", 2)),
       })
       .parse(req.body);
+    if (
+      body.port === store.get("ngrokApiPort", 4040) ||
+      allProjects(store).some((p) => p.port === body.port)
+    )
+      throw new AppError("portConflict", 409);
     store.transaction(() => {
       for (const [k, v] of Object.entries(body)) store.set(k, v);
       store.event("settings", "settingsSaved");

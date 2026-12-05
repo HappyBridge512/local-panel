@@ -1,6 +1,7 @@
 # Termux Hosting Panel architecture
 
-This is a new application, implemented in phases against the supplied specification.
+This document describes the existing application; audits and targeted changes
+preserve its Fastify/React/SQLite architecture.
 
 ## Runtime and compatibility
 
@@ -9,7 +10,8 @@ This is a new application, implemented in phases against the supplied specificat
 - The Termux Node LTS build enables shared SQLite. npm is now a separate Termux package; the installer requests it explicitly.
 - Terminal implementation must use a real PTY. Upstream node-pty does not advertise Android support. The Android ARM64 fork is a candidate to verify before phase 3; no pipes-based imitation will be used.
 - Android can deny `/proc`, network interface and sensor access. Unknown metrics are null/Unavailable. Wake locks cannot guarantee survival of Android process termination.
-- No Docker, systemd, proot, root, boot startup or PostgreSQL.
+- No Docker, systemd, proot, root or PostgreSQL. Optional Termux:Boot startup is
+  documented in the README and is never enabled by the installer automatically.
 
 Sources checked on 2026-11-29:
 

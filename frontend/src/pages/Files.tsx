@@ -10,7 +10,9 @@ import { sql } from "@codemirror/lang-sql";
 import { StreamLanguage } from "@codemirror/language";
 import { shell } from "@codemirror/legacy-modes/mode/shell";
 import { api } from "../api";
-import { bytes, Notice } from "../components";
+import { bytes, Notice, IconButton } from "../components";
+import { Icon } from "../Icon";
+import { Link } from "react-router-dom";
 import { useLocale } from "../context";
 function Editor({
   name,
@@ -207,9 +209,12 @@ export default function Files({ projectId }: { projectId: string }) {
             ↑ {t("parentDirectory")}
           </button>
           <code className="path">/{path}</code>
-          <button disabled={busy} onClick={() => void act(load)}>
-            {t("refresh")}
-          </button>
+          <IconButton
+            icon="restart"
+            label={t("refresh")}
+            disabled={busy}
+            onClick={() => void act(load)}
+          />
         </div>
         <form className="file-search" onSubmit={(event) => void search(event)}>
           <input
@@ -218,9 +223,12 @@ export default function Files({ projectId }: { projectId: string }) {
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
-          <button type="submit" disabled={busy || !searchTerm.trim()}>
-            {t("search")}
-          </button>
+          <IconButton
+            icon="search"
+            label={t("search")}
+            type="submit"
+            disabled={busy || !searchTerm.trim()}
+          />
           {searchDone && (
             <button type="button" onClick={() => setSearchDone(false)}>
               {t("clear")}
@@ -258,7 +266,7 @@ export default function Files({ projectId }: { projectId: string }) {
                   });
                 }}
               >
-                <span>{item.directory ? "▰" : "▤"}</span>
+                <Icon name={item.directory ? "projects" : "files"} />
                 <span>{item.path}</span>
                 <small>
                   {item.directory ? t("directory") : bytes(item.size)}
@@ -341,7 +349,7 @@ export default function Files({ projectId }: { projectId: string }) {
         <div className="file-list">
           {entries.map((e) => (
             <div className="file-row" key={e.name}>
-              {!e.symlink && !e.directory && (
+              {!e.symlink && !e.protected && !e.directory && (
                 <label className="file-selection">
                   <input
                     type="checkbox"
@@ -353,7 +361,8 @@ export default function Files({ projectId }: { projectId: string }) {
               )}
               <button
                 className="file-name"
-                disabled={e.symlink || busy}
+                disabled={e.symlink || e.protected || busy}
+                title={e.protected ? t("environmentUseSettings") : undefined}
                 onClick={() => {
                   if (!leave()) return;
                   setDirty(false);
@@ -375,12 +384,24 @@ export default function Files({ projectId }: { projectId: string }) {
                     });
                 }}
               >
-                <span>{e.symlink ? "↗" : e.directory ? "▣" : "▤"}</span>
+                <Icon
+                  name={
+                    e.symlink ? "external" : e.directory ? "projects" : "files"
+                  }
+                />
                 {e.name}
               </button>
               <small>{e.directory ? "—" : bytes(e.size)}</small>
               <div className="button-row">
-                {!e.symlink && (
+                {e.protected && (
+                  <Link
+                    className="text-link"
+                    to={"/projects/" + projectId + "?tab=environment"}
+                  >
+                    {t("environment")}
+                  </Link>
+                )}
+                {!e.symlink && !e.protected && (
                   <a
                     className="text-link"
                     href={"/api/files/zip?" + query(full(e.name))}
@@ -409,7 +430,7 @@ export default function Files({ projectId }: { projectId: string }) {
                     {t("extract")}
                   </button>
                 )}
-                {!e.directory && !e.symlink && (
+                {!e.directory && !e.symlink && !e.protected && (
                   <a
                     className="text-link"
                     href={
@@ -421,8 +442,10 @@ export default function Files({ projectId }: { projectId: string }) {
                     {t("download")}
                   </a>
                 )}
-                <button
-                  disabled={busy || e.symlink}
+                <IconButton
+                  icon="edit"
+                  label={t("renameMove")}
+                  disabled={busy || e.symlink || e.protected}
                   onClick={() => {
                     const destination = window.prompt(
                       t("destination"),
@@ -439,11 +462,11 @@ export default function Files({ projectId }: { projectId: string }) {
                       await load();
                     });
                   }}
-                >
-                  {t("renameMove")}
-                </button>
-                <button
-                  disabled={busy || e.symlink}
+                />
+                <IconButton
+                  icon="copy"
+                  label={t("copy")}
+                  disabled={busy || e.symlink || e.protected}
                   onClick={() => {
                     const destination = window.prompt(t("destination"));
                     if (!destination) return;
@@ -457,11 +480,12 @@ export default function Files({ projectId }: { projectId: string }) {
                       await load();
                     });
                   }}
-                >
-                  {t("copy")}
-                </button>
-                <button
-                  disabled={busy || e.symlink}
+                />
+                <IconButton
+                  icon="delete"
+                  label={t("delete")}
+                  className="danger"
+                  disabled={busy || e.symlink || e.protected}
                   onClick={() => {
                     if (!window.confirm(t("deleteConfirm") + " " + e.name))
                       return;
@@ -476,9 +500,7 @@ export default function Files({ projectId }: { projectId: string }) {
                       await load();
                     });
                   }}
-                >
-                  {t("delete")}
-                </button>
+                />
               </div>
             </div>
           ))}

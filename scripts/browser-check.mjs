@@ -27,6 +27,13 @@ try {
     locale: "uk-UA",
   });
   page = await context.newPage();
+  let terminalOutput = "";
+  page.on("websocket", (socket) => {
+    if (socket.url().includes("/api/terminal?"))
+      socket.on("framereceived", (event) => {
+        terminalOutput = (terminalOutput + String(event.payload)).slice(-64000);
+      });
+  });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", async (response) => {
@@ -319,6 +326,7 @@ try {
       "/settings",
       "/settings/telegram",
     ]) {
+      if (route === "/terminal") terminalOutput = "";
       await page.goto(base + route);
       await page.locator("main h1").waitFor();
       assert.equal(
@@ -327,6 +335,69 @@ try {
         "Exactly one active sidebar item at " + route,
       );
       await page.waitForTimeout(250);
+      if (route === "/terminal" && width === 1440) {
+        for (let i = 0; i < 60 && !terminalOutput; i++)
+          await page.waitForTimeout(100);
+        assert.ok(
+          terminalOutput,
+          "Real PTY must produce output in the browser",
+        );
+        await page.locator(".xterm-screen").click();
+        await page.keyboard.type(
+          process.platform === "win32"
+            ? "Write-Output ('BROWSER_PTY_'+(20+22))"
+            : "printf 'BROWSER_PTY_%s\\n' 42",
+        );
+        await page.keyboard.press("Enter");
+        for (
+          let i = 0;
+          i < 60 && !terminalOutput.includes("BROWSER_PTY_42");
+          i++
+        )
+          await page.waitForTimeout(100);
+        assert.ok(
+          terminalOutput.includes("BROWSER_PTY_42"),
+          "Browser input must reach the real shell",
+        );
+        await page.keyboard.type(
+          process.platform === "win32" ? "Start-Sleep -Seconds 30" : "sleep 30",
+        );
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(300);
+        terminalOutput = "";
+        await page.keyboard.press("Control+C");
+        for (
+          let i = 0;
+          i < 60 &&
+          !(process.platform === "win32" ? /PS [^\r\n]*>/ : /[$#] ?$/m).test(
+            terminalOutput.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, ""),
+          );
+          i++
+        )
+          await page.waitForTimeout(100);
+        assert.ok(
+          (process.platform === "win32" ? /PS [^\r\n]*>/ : /[$#] ?$/m).test(
+            terminalOutput.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, ""),
+          ),
+          "Shell prompt must return after Ctrl+C before sending another command",
+        );
+        await page.keyboard.type(
+          process.platform === "win32"
+            ? "Write-Output ('AFTER_INTERRUPT_'+(20+22))"
+            : "printf 'AFTER_INTERRUPT_%s\\n' 42",
+        );
+        await page.keyboard.press("Enter");
+        for (
+          let i = 0;
+          i < 60 && !terminalOutput.includes("AFTER_INTERRUPT_42");
+          i++
+        )
+          await page.waitForTimeout(100);
+        assert.ok(
+          terminalOutput.includes("AFTER_INTERRUPT_42"),
+          "Ctrl+C must interrupt a long-running shell command",
+        );
+      }
       if (route === "/network") {
         const network = await page.evaluate(async () =>
           (await fetch("/api/network")).json(),
@@ -388,6 +459,14 @@ try {
     ]) {
       await page.goto(base + "/projects/" + projectId + "?tab=" + tab);
       await page.locator(".tabs button.selected").waitFor();
+      if (tab === "files" && [1440, 393].includes(width)) {
+        await page.locator(".file-list").waitFor();
+        await page.screenshot({
+          path: join(tempBase, `audit-files-${width}.png`),
+          fullPage: true,
+          animations: "disabled",
+        });
+      }
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth > innerWidth,
@@ -397,6 +476,25 @@ try {
       );
     }
   }
+  await page.goto(base + "/projects/" + projectId + "?tab=files");
+  await page.locator(".file-list").waitFor();
+  await page.goto(base + "/projects/" + projectId);
+  await page.locator(".project-metrics").waitFor();
+  // Exercise an actual UI request failure, then recover with a normal reload.
+  await page.route("**/api/projects", (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "text/html",
+      body: "gateway unavailable",
+    }),
+  );
+  await page.goto(base + "/projects");
+  await page
+    .getByText(messages.invalidServerResponse[0], { exact: true })
+    .waitFor();
+  await page.unroute("**/api/projects");
+  await page.reload();
+  await page.locator(".project-card").first().waitFor();
   await page.goto(base + "/files");
   await page.locator("main .notice").waitFor();
   assert.equal(await page.locator("main .file-list").count(), 0);

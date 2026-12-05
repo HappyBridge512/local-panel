@@ -1,4 +1,8 @@
 const shapes: Record<string, string> = {
+  copy: "M9 9h12v12H9z M15 9V3H3v12h6",
+  edit: "M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4",
+  search: "M10 3a7 7 0 100 14 7 7 0 000-14 M15 15l6 6",
+  parent: "M12 21V3 M5 10l7-7 7 7",
   start: "M8 4l12 8-12 8z",
   stop: "M5 5h14v14H5z",
   restart: "M20 7v5h-5 M20 12a8 8 0 10-2 6",
